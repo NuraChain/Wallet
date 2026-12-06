@@ -1,8 +1,8 @@
-import { Monitor, Smartphone, X, Minus } from 'lucide-react';
+import { Minus, Monitor, Smartphone, X } from 'lucide-react';
 import { useIsWindows } from '../hook/platform';
 import { useLanguage } from '../hook/language';
 import { useCallback, useState } from 'react';
-import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window';
+import { LogicalSize, getCurrentWindow } from '@tauri-apps/api/window';
 
 import Text from './text';
 
@@ -14,48 +14,45 @@ import { T } from '../utility/language';
 import Logo from '../assets/image/logo.png';
 import { Horizontal } from './stack';
 
-const mobileSize = { width: 360, height: 640 };
+const mobileSize = { height: 640, width: 360 };
 
 export default function TitleBar() {
     const isWindows = useIsWindows();
 
     useLanguage();
 
-    const [wide, setWide] = useState(false);
+    const [wide, setWide] = useState(false),
+        onMinimize = useCallback(() => {
+            void getCurrentWindow().minimize();
+        }, []),
+        onToggleSize = useCallback(() => {
+            const run = async () => {
+                const current = getCurrentWindow(),
+                    next = !wide;
 
-    const onMinimize = useCallback(() => {
-        void getCurrentWindow().minimize();
-    }, []);
+                await current.setSize(
+                    next ? new LogicalSize(window.screen.availWidth, window.screen.availHeight) : new LogicalSize(mobileSize.width, mobileSize.height)
+                );
 
-    const onToggleSize = useCallback(() => {
-        const run = async () => {
-            const current = getCurrentWindow();
-            const next = !wide;
+                await current.center();
 
-            await current.setSize(
-                next ? new LogicalSize(window.screen.availWidth, window.screen.availHeight) : new LogicalSize(mobileSize.width, mobileSize.height)
-            );
+                setWide(next);
+            };
 
-            await current.center();
-
-            setWide(next);
-        };
-
-        void run();
-    }, [wide]);
-
-    const onClose = useCallback(() => {
-        void getCurrentWindow().hide();
-    }, []);
+            void run();
+        }, [wide, setWide]),
+        onClose = useCallback(() => {
+            void getCurrentWindow().hide();
+        }, []);
 
     if (!isWindows) {
-        return undefined;
+        return;
     }
 
     const controlMap = [
-        { key: 'minimize', icon: <Minus size={16} />, action: onMinimize },
-        { key: 'size', icon: wide ? <Smartphone size={16} /> : <Monitor size={16} />, action: onToggleSize },
-        { key: 'close', icon: <X size={16} />, action: onClose }
+        { action: onMinimize, icon: <Minus size={16} />, key: 'minimize' },
+        { action: onToggleSize, icon: wide ? <Smartphone size={16} /> : <Monitor size={16} />, key: 'size' },
+        { action: onClose, icon: <X size={16} />, key: 'close' }
     ];
 
     return (

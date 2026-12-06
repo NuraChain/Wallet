@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 
 import Text from './text';
@@ -14,9 +14,8 @@ import { Vertical } from './stack';
 import { transition } from './motion';
 
 export function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
-    const { panelRef } = useDialog(onClose);
-
-    const offscreen = useReducedMotion() === true ? 'translateY(0%)' : 'translateY(-100%)';
+    const { panelRef } = useDialog(onClose),
+        offscreen = 'translateY(-100%)';
 
     return (
         <>
@@ -39,10 +38,10 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
                 className={cn(
                     surfacePanel,
                     layer.dialog,
-                    'absolute inset-x-2 top-0 mx-auto flex h-fit max-h-full max-w-lg flex-col gap-2 overflow-y-auto overscroll-contain rounded-b-dialog px-4 shadow-float outline-none',
+                    'absolute inset-x-2 top-0 mx-auto flex h-fit max-w-lg flex-col gap-2 overflow-y-auto overscroll-contain rounded-b-dialog px-4 pb-4 shadow-float outline-none',
                     inset.sheetTop,
-                    inset.edgeBottom,
-                    'sm:px-6'
+                    inset.sheetBottom,
+                    'sm:px-6 sm:pb-6'
                 )}
             >
                 <Button variant='muted' size='iconLarge' onClick={onClose} mt={4} shrink={false} icon={<X size={24} />} />

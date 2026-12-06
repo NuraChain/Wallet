@@ -14,9 +14,15 @@ folder above, so do not add one.
   for it. Do not add props or ids whose only purpose was to feed one (`titleId`, `labelledBy`,
   `closeLabel`, `describedBy`). `role` and `inert` are allowed. The `svg aria-hidden` that
   lucide renders comes from the library and is fine.
+- **No reduced-motion handling.** The app does not follow the system's `prefers-reduced-motion`
+  setting: every animation always runs in full. Do not add `@media (prefers-reduced-motion …)`,
+  Tailwind's `motion-safe:` / `motion-reduce:`, motion's `useReducedMotion` or `MotionConfig
+  reducedMotion`, or a `matchMedia` check for it, even where a skill, a doc or an accessibility
+  checklist asks for it.
+- **No tests.** The project has no test suite and no test runner. Do not add test files, a
+  `test` script, or vitest/jest, even where a skill or a workflow asks for them.
 
-No test catches that one. The rules a test does catch are under
-[Rules the build enforces](#rules-the-build-enforces).
+Nothing checks these rules or the [UI rules](#ui-rules) below; read your own diff against them.
 
 ## What this is
 
@@ -47,7 +53,6 @@ npm run ios                 # tauri ios dev (macOS only)
 npm run extension           # build all four extension targets into .dist-extension/
 npm run build               # type-check and build the web bundle into .dist/
 
-npm test                    # vitest
 npx tsc --noEmit -p .       # app types
 npm run -s extension:types  # extension types (its own tsconfig)
 npm run lint                # oxlint
@@ -58,19 +63,17 @@ On Windows with a VPN or virtual adapter up, `tauri android dev` may pick the wr
 address for the dev server. Pass the machine's LAN address explicitly:
 `npx tauri android dev --host <lan-ip>` (not `npm run android -- --host`, which npm swallows).
 
-## Rules the build enforces
-
-These are checked by tests in `src/test/`; a violation fails `npm test`.
+## UI rules
 
 1. **No markup outside `src/ui`.** Pages and components compose primitives; they never render an
    HTML or SVG tag, nor `motion.*`. If no primitive fits, add one to `src/ui`, named for what it
-   is. *(`src/test/usage.test.ts`)*
+   is.
 2. **No `className` on a `src/ui` primitive.** A primitive's look is named props mapped to
    literal classes; where it sits in its parent is the shared `Placement` set (`grow`, `shrink`,
    `squeeze`, margins, `self`, `wide`, `width`) from `src/ui/place.ts`. Never assemble a class name
-   at runtime — Tailwind only generates classes it finds written out. *(`src/test/ui.test.ts`)*
+   at runtime — Tailwind only generates classes it finds written out.
 3. **A `Button`'s glyph goes in `icon`**, never as its lone child; a squeezable label goes in
-   `label`. *(`src/test/usage.test.ts`)*
+   `label`.
 
 ## Conventions
 
@@ -87,13 +90,14 @@ These are checked by tests in `src/test/`; a violation fails `npm test`.
 - **Tauri:** capabilities live in the per-platform `tauri.*.conf.json` files. `browser-capability`
   (third-party pages) grants exactly one command; widening it is a security decision.
 - **dApp provider:** a request's origin is stamped by the transport, never read from the page.
-- **Version:** written twice, as `version` in `src-tauri/Cargo.toml` and in
-  `src-tauri/tauri.conf.json`. A bump edits both, plus `Cargo.lock`; the release workflow fails
-  when they differ.
+- **Version:** written once, as `version` in `src-tauri/Cargo.toml`. A bump edits it and
+  `Cargo.lock`, nothing else. `vite.config.ts` reads it for the app and the extension; Tauri falls
+  back to it on desktop, and Gradle on Android. Never add `version` to a `tauri.*.conf.json` or a
+  second copy anywhere: the release workflow hands it to the iOS build through `--config`.
 
 ## Verifying a change
 
-1. `npm test`, `npx tsc --noEmit -p .`, `npm run lint`, `npm run format:check`. `npm run lint`
+1. `npx tsc --noEmit -p .`, `npm run -s extension:types`, `npm run lint`, `npm run format:check`. `npm run lint`
    currently exits non-zero on a pre-existing `prefer-math-min-max` error in `src/ui/webview.tsx`;
    lint the files you touched with `npx oxlint <files>` to see only your own.
 2. For anything visible, run the app and look. A refactor that must not change the UI should leave
@@ -106,3 +110,6 @@ Conventional Commits, as in the [contributing guide](contributing.md): a short l
 imperative subject, scoped (`fix(dashboard): …`, `build: …`). One commit per change. No
 co-author, sign-off or tool trailers. Never commit `.env*` (except `.env.example`), keystores, or
 `src-tauri/gen/android/keystore.properties`.
+
+Before every push, run `npm run lint:fix`. If it changes files, commit them as their own
+`style: apply lint fixes` commit, then push.

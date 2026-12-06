@@ -16,9 +16,8 @@ import { Horizontal, Vertical } from '../../ui/stack';
 import type { Transaction } from '../../type/wallet';
 import { Block } from '../../ui/wrap';
 
-const filters = ['All', 'Sent', 'Received'] as const;
-
-const step = 5;
+const filters = ['All', 'Sent', 'Received'] as const,
+    step = 5;
 
 type Filter = (typeof filters)[number];
 
@@ -37,50 +36,46 @@ export default function DashboardHistory({
     onOpen: (hash: string) => void;
     onClose: () => void;
 }) {
-    const [query, setQuery] = useState('');
-    const [filter, setFilter] = useState<Filter>('All');
-    const [shown, setShown] = useState(step);
+    const [query, setQuery] = useState(''),
+        [filter, setFilter] = useState<Filter>('All'),
+        [shown, setShown] = useState(step),
+        online = useOnline(),
+        listRef = useRef<HTMLDivElement>(null),
+        endRef = useRef<HTMLDivElement>(null),
+        results = useMemo(() => {
+            const needle = query.trim().toLowerCase();
 
-    const online = useOnline();
+            return items.filter((item) => {
+                if (filter === 'Sent' && item.incoming) {
+                    return false;
+                }
 
-    const listRef = useRef<HTMLDivElement>(null);
-    const endRef = useRef<HTMLDivElement>(null);
+                if (filter === 'Received' && !item.incoming) {
+                    return false;
+                }
 
-    const results = useMemo(() => {
-        const needle = query.trim().toLowerCase();
+                if (needle.length === 0) {
+                    return true;
+                }
 
-        return items.filter((item) => {
-            if (filter === 'Sent' && item.incoming) {
-                return false;
+                return [item.hash, item.from, item.to, item.symbol].some((field) => field.toLowerCase().includes(needle));
+            });
+        }, [items, query, filter]),
+        visible = results.slice(0, shown),
+        emptyText = () => {
+            if (items.length > 0) {
+                return T('Dashboard.Activity.NoMatch');
             }
 
-            if (filter === 'Received' && !item.incoming) {
-                return false;
+            if (!online) {
+                return T('Dashboard.Activity.Offline');
             }
 
-            if (needle.length === 0) {
-                return true;
-            }
-
-            return [item.hash, item.from, item.to, item.symbol].some((field) => field.toLowerCase().includes(needle));
-        });
-    }, [items, query, filter]);
-
-    const visible = results.slice(0, shown);
-
-    const emptyText = () => {
-        if (items.length > 0) {
-            return T('Dashboard.Activity.NoMatch');
-        }
-
-        if (!online) {
-            return T('Dashboard.Activity.Offline');
-        }
-
-        return T(notice.length > 0 ? 'Dashboard.Activity.Unavailable' : 'Dashboard.Activity.Empty');
-    };
+            return T(notice.length > 0 ? 'Dashboard.Activity.Unavailable' : 'Dashboard.Activity.Empty');
+        };
 
     useEffect(() => {
+        // oxlint-disable-next-line react/set-state-in-effect -- A new search or filter starts again from the first page.
         setShown(step);
     }, [query, filter]);
 
@@ -88,7 +83,7 @@ export default function DashboardHistory({
         const sentinel = endRef.current;
 
         if (sentinel === null || shown >= results.length) {
-            return undefined;
+            return;
         }
 
         const observer = new IntersectionObserver(

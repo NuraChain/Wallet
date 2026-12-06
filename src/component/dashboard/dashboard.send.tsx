@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { formatUnits, isAddress, parseUnits } from 'ethers';
-import { ChevronDown, ArrowLeft, CircleCheckBig, ExternalLink, ScanQrCode, Share2 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, CircleCheckBig, ExternalLink, ScanQrCode, Share2 } from 'lucide-react';
 
 import Text from '../../ui/text';
 import Alert from '../../ui/alert';
 import Button from '../../ui/button';
 import Spinner from '../../ui/spinner';
-import Scanner, { type ScanFailure } from '../../ui/scanner';
+import Scanner from '../../ui/scanner';
+import type { ScanFailure } from '../../ui/scanner';
 import TokenIcon from '../../ui/token.icon';
 import CopyButton from '../../ui/copy';
 import AddressBlock from '../../ui/address';
@@ -35,15 +36,13 @@ import type { Network } from '../../type/network';
 type Step = 'form' | 'scan' | 'review' | 'pending' | 'success' | 'error';
 
 const scanFailureMap: Record<ScanFailure, string> = {
-    denied: 'Dashboard.Send.ScanDenied',
-    missing: 'Dashboard.Send.ScanMissing',
-    unavailable: 'Dashboard.Send.ScanUnavailable'
-};
-
-/** Also the reserve floor while there is no recipient to estimate against. */
-const baseTransferGas = 21_000n;
-
-const unknownAmount = '—';
+        denied: 'Dashboard.Send.ScanDenied',
+        missing: 'Dashboard.Send.ScanMissing',
+        unavailable: 'Dashboard.Send.ScanUnavailable'
+    },
+    /** Also the reserve floor while there is no recipient to estimate against. */
+    baseTransferGas = 21_000n,
+    unknownAmount = '—';
 
 interface Asset {
     key: string;
@@ -78,235 +77,213 @@ export default function DashboardSend({
     onClose: () => void;
 }) {
     const assets = useMemo<Asset[]>(
-        () => [
-            {
-                key: 'native',
-                symbol: network.symbol,
-                name: network.coin ?? network.name,
-                logo: getNativeLogo(network.chainId),
-                decimals: network.decimals,
-                value: nativeValue,
-                formatted: nativeFormatted
-            },
-            ...tokens.map((item) => ({
-                key: item.token.address,
-                symbol: item.token.symbol,
-                name: item.token.name,
-                logo: getTokenLogo(network.chainId, item.token.address, item.token.symbol),
-                decimals: item.token.decimals,
-                value: item.value,
-                formatted: item.formatted,
-                token: { address: item.token.address, decimals: item.token.decimals }
-            }))
-        ],
-        [network, nativeValue, nativeFormatted, tokens]
-    );
+            () => [
+                {
+                    decimals: network.decimals,
+                    formatted: nativeFormatted,
+                    key: 'native',
+                    logo: getNativeLogo(network.chainId),
+                    name: network.coin ?? network.name,
+                    symbol: network.symbol,
+                    value: nativeValue
+                },
+                ...tokens.map((item) => ({
+                    decimals: item.token.decimals,
+                    formatted: item.formatted,
+                    key: item.token.address,
+                    logo: getTokenLogo(network.chainId, item.token.address, item.token.symbol),
+                    name: item.token.name,
+                    symbol: item.token.symbol,
+                    token: { address: item.token.address, decimals: item.token.decimals },
+                    value: item.value
+                }))
+            ],
+            [network, nativeValue, nativeFormatted, tokens]
+        ),
+        [step, setStep] = useState<Step>('form'),
+        [error, setError] = useState(''),
+        [failure, setFailure] = useState(''),
+        [hash, setHash] = useState(''),
+        [to, setTo] = useState(''),
+        [amount, setAmount] = useState(''),
+        [chosen, setChosen] = useState('native'),
+        [picking, setPicking] = useState(false),
+        [fee, setFee] = useState<bigint | undefined>(undefined),
+        [reserved, setReserved] = useState(false),
+        [busy, setBusy] = useState(false),
+        [feeBusy, setFeeBusy] = useState(false),
+        [scanError, setScanError] = useState(''),
+        online = useOnline(),
+        clipboard = useClipboard(),
+        scannable = useCanScan(),
+        explorerLink = network.explorerUrl.length > 0 ? `${network.explorerUrl.replace(/\/+$/u, '')}/tx/${hash}` : '',
+        onShare = () => {
+            const target = explorerLink.length > 0 ? explorerLink : hash;
 
-    const [step, setStep] = useState<Step>('form');
-    const [error, setError] = useState('');
-    const [failure, setFailure] = useState('');
-    const [hash, setHash] = useState('');
-    const [to, setTo] = useState('');
-    const [amount, setAmount] = useState('');
-    const [chosen, setChosen] = useState('native');
-    const [picking, setPicking] = useState(false);
-    const [fee, setFee] = useState<bigint | undefined>(undefined);
-    const [reserved, setReserved] = useState(false);
-    const [busy, setBusy] = useState(false);
-    const [feeBusy, setFeeBusy] = useState(false);
-    const [scanError, setScanError] = useState('');
+            if (typeof navigator.share !== 'function') {
+                void clipboard.copy(target);
 
-    const online = useOnline();
+                return;
+            }
 
-    const clipboard = useClipboard();
+            void navigator.share({ text: hash, title: T('Dashboard.Send.Title'), url: explorerLink }).catch(() => undefined);
+        },
+        asset = assets.find((item) => item.key === chosen) ?? assets[0],
+        native = asset.token === undefined,
+        params = (value: string) => ({ amount: value, decimals: network.decimals, to, token: asset.token }),
+        // A code naming another network is refused: the same address may be nobody's on this chain.
+        onScan = (text: string) => {
+            const scanned = readRecipient(text);
 
-    const scannable = useCanScan();
+            if (scanned === undefined) {
+                setScanError(T('Dashboard.Send.ScanInvalid'));
 
-    const explorerLink = network.explorerUrl.length > 0 ? `${network.explorerUrl.replace(/\/+$/u, '')}/tx/${hash}` : '';
+                return;
+            }
 
-    const onShare = () => {
-        const target = explorerLink.length > 0 ? explorerLink : hash;
+            if (scanned.chainId !== undefined && scanned.chainId !== network.chainId) {
+                setScanError(T('Dashboard.Send.ScanNetwork'));
 
-        if (typeof navigator.share !== 'function') {
-            void clipboard.copy(target);
+                return;
+            }
 
-            return;
-        }
-
-        void navigator.share({ title: T('Dashboard.Send.Title'), text: hash, url: explorerLink }).catch(() => undefined);
-    };
-
-    const asset = assets.find((item) => item.key === chosen) ?? assets[0];
-
-    const native = asset.token === undefined;
-
-    const params = (value: string) => ({ to, amount: value, decimals: network.decimals, token: asset.token });
-
-    // A code naming another network is refused: the same address may be nobody's on this chain.
-    const onScan = (text: string) => {
-        const scanned = readRecipient(text);
-
-        if (scanned === undefined) {
-            setScanError(T('Dashboard.Send.ScanInvalid'));
-
-            return;
-        }
-
-        if (scanned.chainId !== undefined && scanned.chainId !== network.chainId) {
-            setScanError(T('Dashboard.Send.ScanNetwork'));
-
-            return;
-        }
-
-        setTo(scanned.address);
-        setError('');
-        setStep('form');
-    };
-
-    const onAsset = (key: string) => {
-        setChosen(key);
-        setPicking(false);
-        setAmount('');
-        setError('');
-        setReserved(false);
-    };
-
-    const feeText = () => {
-        if (feeBusy) {
-            return '…';
-        }
-
-        if (fee === undefined) {
-            return unknownAmount;
-        }
-
-        return `${trimAmount(formatUnits(fee, network.decimals))} ${network.symbol}`;
-    };
-
-    const totalText = () => {
-        if (!native || fee === undefined) {
-            return '';
-        }
-
-        try {
-            return `${trimAmount(formatUnits(parseUnits(amount || '0', asset.decimals) + fee, network.decimals))} ${network.symbol}`;
-        } catch {
-            return '';
-        }
-    };
-
-    const reviewMap = [
-        { label: T('Dashboard.Send.Amount'), value: `${trimAmount(amount)} ${asset.symbol}` },
-        { label: T('Dashboard.Request.Fee'), value: feeText() },
-        ...(totalText().length > 0 ? [{ label: T('Dashboard.Send.Total'), value: totalText() }] : []),
-        { label: T('Dashboard.Network.Title'), value: network.name }
-    ];
-
-    // Native `Max` holds back gas: the whole balance cannot pay its own fee and would revert.
-    const onMax = async () => {
-        if (!native) {
-            setAmount(asset.formatted);
-
-            return;
-        }
-
-        setBusy(true);
-
-        try {
-            const provider = getProvider();
-
-            const priced = async () => {
-                const fees = await provider.getFeeData();
-
-                return (fees.maxFeePerGas ?? fees.gasPrice ?? 0n) * baseTransferGas;
-            };
-
-            const cost = isAddress(to) ? await vaultManager(vault, index).estimate(provider, params('0')) : await priced();
-
-            const spare = asset.value - cost;
-
-            setAmount(spare > 0n ? formatUnits(spare, asset.decimals) : '0');
-            setReserved(cost > 0n);
-        } catch {
-            setAmount(asset.formatted);
+            setTo(scanned.address);
+            setError('');
+            setStep('form');
+        },
+        onAsset = (key: string) => {
+            setChosen(key);
+            setPicking(false);
+            setAmount('');
+            setError('');
             setReserved(false);
-        } finally {
-            setBusy(false);
-        }
-    };
+        },
+        feeText = () => {
+            if (feeBusy) {
+                return '…';
+            }
 
-    const onReview = async () => {
-        if (!isAddress(to)) {
-            setError(T('Dashboard.Send.InvalidAddress'));
+            if (fee === undefined) {
+                return unknownAmount;
+            }
 
-            return;
-        }
+            return `${trimAmount(formatUnits(fee, network.decimals))} ${network.symbol}`;
+        },
+        totalText = () => {
+            if (!native || fee === undefined) {
+                return '';
+            }
 
-        try {
-            const parsed = parseUnits(amount || '0', asset.decimals);
+            try {
+                return `${trimAmount(formatUnits(parseUnits(amount || '0', asset.decimals) + fee, network.decimals))} ${network.symbol}`;
+            } catch {
+                return '';
+            }
+        },
+        reviewMap = [
+            { label: T('Dashboard.Send.Amount'), value: `${trimAmount(amount)} ${asset.symbol}` },
+            { label: T('Dashboard.Request.Fee'), value: feeText() },
+            ...(totalText().length > 0 ? [{ label: T('Dashboard.Send.Total'), value: totalText() }] : []),
+            { label: T('Dashboard.Network.Title'), value: network.name }
+        ],
+        // Native `Max` holds back gas: the whole balance cannot pay its own fee and would revert.
+        onMax = async () => {
+            if (!native) {
+                setAmount(asset.formatted);
 
-            if (parsed <= 0n) {
+                return;
+            }
+
+            setBusy(true);
+
+            try {
+                const provider = getProvider(),
+                    priced = async () => {
+                        const fees = await provider.getFeeData();
+
+                        return (fees.maxFeePerGas ?? fees.gasPrice ?? 0n) * baseTransferGas;
+                    },
+                    cost = isAddress(to) ? await vaultManager(vault, index).estimate(provider, params('0')) : await priced(),
+                    spare = asset.value - cost;
+
+                setAmount(spare > 0n ? formatUnits(spare, asset.decimals) : '0');
+                setReserved(cost > 0n);
+            } catch {
+                setAmount(asset.formatted);
+                setReserved(false);
+            } finally {
+                setBusy(false);
+            }
+        },
+        onReview = async () => {
+            if (!isAddress(to)) {
+                setError(T('Dashboard.Send.InvalidAddress'));
+
+                return;
+            }
+
+            try {
+                const parsed = parseUnits(amount || '0', asset.decimals);
+
+                if (parsed <= 0n) {
+                    setError(T('Dashboard.Send.InvalidAmount'));
+
+                    return;
+                }
+
+                if (parsed > asset.value) {
+                    setError(T('Dashboard.Send.Insufficient'));
+
+                    return;
+                }
+            } catch {
                 setError(T('Dashboard.Send.InvalidAmount'));
 
                 return;
             }
 
-            if (parsed > asset.value) {
-                setError(T('Dashboard.Send.Insufficient'));
+            setError('');
+            setStep('review');
+            setFee(undefined);
+            setFeeBusy(true);
+
+            // An unestimable fee does not block the send: the transaction may still land.
+            try {
+                setFee(await vaultManager(vault, index).estimate(getProvider(), params(amount)));
+            } catch {
+                setFee(undefined);
+            } finally {
+                setFeeBusy(false);
+            }
+        },
+        onConfirm = async () => {
+            if (!online) {
+                setFailure(T('Dashboard.Send.Offline'));
+                setStep('error');
 
                 return;
             }
-        } catch {
-            setError(T('Dashboard.Send.InvalidAmount'));
 
-            return;
-        }
+            setStep('pending');
 
-        setError('');
-        setStep('review');
-        setFee(undefined);
-        setFeeBusy(true);
+            try {
+                const result = await vaultManager(vault, index).send(getProvider(), params(amount));
 
-        // An unestimable fee does not block the send: the transaction may still land.
-        try {
-            setFee(await vaultManager(vault, index).estimate(getProvider(), params(amount)));
-        } catch {
-            setFee(undefined);
-        } finally {
-            setFeeBusy(false);
-        }
-    };
-
-    const onConfirm = async () => {
-        if (!online) {
-            setFailure(T('Dashboard.Send.Offline'));
-            setStep('error');
-
-            return;
-        }
-
-        setStep('pending');
-
-        try {
-            const result = await vaultManager(vault, index).send(getProvider(), params(amount));
-
-            setHash(result);
-            setStep('success');
-            onSent();
-        } catch (cause) {
-            setFailure(cause instanceof Error ? cause.message : String(cause));
-            setStep('error');
-        }
-    };
-
-    const pending = step === 'pending';
-
-    // No dismissing mid-broadcast, or an in-flight transaction's hash is lost.
-    const dismiss = () => {
-        if (!pending) {
-            onClose();
-        }
-    };
+                setHash(result);
+                setStep('success');
+                onSent();
+            } catch (error_) {
+                setFailure(error_ instanceof Error ? error_.message : String(error_));
+                setStep('error');
+            }
+        },
+        pending = step === 'pending',
+        // No dismissing mid-broadcast, or an in-flight transaction's hash is lost.
+        dismiss = () => {
+            if (!pending) {
+                onClose();
+            }
+        };
 
     return (
         <Modal onClose={dismiss}>

@@ -1,4 +1,5 @@
-import { useState, type InputHTMLAttributes, type ReactNode, type Ref, type TextareaHTMLAttributes } from 'react';
+import { useState } from 'react';
+import type { InputHTMLAttributes, ReactNode, Ref, TextareaHTMLAttributes } from 'react';
 import { Eye, EyeOff, Lock } from 'lucide-react';
 
 import Text from './text';
@@ -7,9 +8,8 @@ import { cn } from '../utility/cn';
 import { Horizontal, Vertical } from './stack';
 import { fieldSurface, tapArea } from './token';
 
-const fieldInvalid = 'border-input-error';
-
-const roomMap = { leading: 'ps-9 pe-3', trailing: 'ps-3 pe-10', both: 'ps-10 pe-10' } as const;
+const fieldInvalid = 'border-input-error',
+    roomMap = { both: 'ps-10 pe-10', leading: 'ps-9 pe-3', trailing: 'ps-3 pe-10' } as const;
 
 function FieldShell({ label, error, children }: { label: string; error: string; children: ReactNode }) {
     const body = (
@@ -121,12 +121,11 @@ export function PasswordField({
     onEnter?: () => void;
     size?: 'regular' | 'compact';
     lockSize?: number;
-} & Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'onChange' | 'value' | 'size' | 'type'>) {
-    const [show, setShow] = useState(false);
-
-    const regular = size === 'regular';
-    const defaultLock = regular ? 20 : 18;
-    const invalid = error.length > 0;
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'onChange' | 'value' | 'size' | 'type' | 'autoComplete'>) {
+    const [show, setShow] = useState(false),
+        regular = size === 'regular',
+        defaultLock = regular ? 20 : 18,
+        invalid = error.length > 0;
 
     return (
         <FieldShell label={label} error={error}>
@@ -151,6 +150,8 @@ export function PasswordField({
                     }
                     className={cn(fieldSurface, 'w-full rounded-surface text-small', regular ? 'h-11 px-12' : 'h-11 px-10', invalid && fieldInvalid)}
                     {...rest}
+                    // A password a manager suggests is kept outside the vault it opens, so none is offered.
+                    autoComplete='off'
                 />
 
                 <button

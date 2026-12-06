@@ -1,4 +1,5 @@
-import { argon2id, type IArgon2Options } from 'hash-wasm';
+import { argon2id } from 'hash-wasm';
+import type { IArgon2Options } from 'hash-wasm';
 
 import type { ArgonReply } from '../type/argon';
 

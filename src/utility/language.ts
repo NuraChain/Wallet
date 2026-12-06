@@ -1,5 +1,5 @@
-import { on, off, emit } from './event';
-import { setValue, getValue } from './storage';
+import { emit, off, on } from './event';
+import { getValue, setValue } from './storage';
 
 import flagBr from '../assets/flag/br.svg';
 import flagCn from '../assets/flag/cn.svg';
@@ -13,8 +13,8 @@ import flagTr from '../assets/flag/tr.svg';
 import flagUs from '../assets/flag/us.svg';
 import type { LanguageType } from '../type/app';
 
-let languageCurrent: LanguageType = 'en';
-let languageMap: Record<string, Record<string, never>> = {};
+let languageCurrent: LanguageType = 'en',
+    languageMap: Record<string, Record<string, never>> = {};
 
 export const languageRecord: { code: LanguageType; country: string; emoji: string; flag: string }[] = [
     { code: 'en', country: 'us', emoji: '🇺🇸', flag: flagUs },
@@ -103,9 +103,8 @@ export const T = (name: string, ...args: (string | number)[]): string => {
 };
 
 export const initLanguage = async () => {
-    const language = await getValue('App.Language').catch(() => undefined);
-
-    const record = languageRecord.find((item) => item.code === language);
+    const language = await getValue('App.Language').catch(() => undefined),
+        record = languageRecord.find((item) => item.code === language);
 
     await setLanguage(record?.code ?? 'en').catch(() => undefined);
 };

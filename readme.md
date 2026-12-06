@@ -16,13 +16,14 @@ Your recovery phrase is encrypted with **AES-GCM** before local storage, and the
 
 ## Download Nura Wallet
 
-Download the latest published build from GitHub Releases. The links below always resolve to the latest release asset.
+The iOS app is on the App Store. Every other build comes from GitHub Releases, and its links below always resolve to the latest release asset.
 
 | Platform | Download |
 | --- | --- |
 | Windows x64 | [Installer][windows] |
 | Linux x86_64 | [.deb][linux-deb-x64] · [.rpm][linux-rpm-x64] · [.AppImage][linux-appimage-x64] |
 | Linux ARM64 | [.deb][linux-deb-arm64] · [.rpm][linux-rpm-arm64] · [.AppImage][linux-appimage-arm64] |
+| iOS | [App Store][ios] |
 | Android | [Universal APK][android] · [ARM64][android-arm64] · [ARMv7][android-arm] · [x86][android-x86] · [x86_64][android-x64] |
 | Chrome extension | [ZIP][chrome] |
 | Edge extension | [ZIP][edge] |
@@ -54,7 +55,6 @@ Useful project scripts:
 | npm run android-aab | Build an Android App Bundle |
 | npm run extension | Build the browser extension |
 | npm run build | Type-check and build the web application |
-| npm test | Run the test suite |
 | npm run lint | Run Oxlint |
 
 Native Tauri targets require the relevant platform toolchains and SDKs. Consult the [Tauri documentation](https://v2.tauri.app/) for platform-specific prerequisites.
@@ -82,6 +82,7 @@ Released under the [MIT License](license).
 [linux-deb-arm64]: https://github.com/NuraChain/Wallet/releases/latest/download/Nura-Wallet-Linux-arm64.deb
 [linux-rpm-arm64]: https://github.com/NuraChain/Wallet/releases/latest/download/Nura-Wallet-Linux-aarch64.rpm
 [linux-appimage-arm64]: https://github.com/NuraChain/Wallet/releases/latest/download/Nura-Wallet-Linux-aarch64.AppImage
+[ios]: https://apps.apple.com/us/app/nura-wallet/id6816536281
 [android]: https://github.com/NuraChain/Wallet/releases/latest/download/Nura-Wallet-Android-universal.apk
 [android-arm64]: https://github.com/NuraChain/Wallet/releases/latest/download/Nura-Wallet-Android-arm64-v8a.apk
 [android-arm]: https://github.com/NuraChain/Wallet/releases/latest/download/Nura-Wallet-Android-armeabi-v7a.apk

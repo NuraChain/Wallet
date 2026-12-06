@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Eye, EyeOff, FileText, Image, type LucideIcon } from 'lucide-react';
+import { Eye, EyeOff, FileText, Image } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 import Text from '../../ui/text';
 import Alert from '../../ui/alert';
@@ -18,101 +19,95 @@ import { Block } from '../../ui/wrap';
 import { SecretKey, SecretWord, SecretWords } from '../../ui/secret';
 
 const exportMap: { kind: 'image' | 'text'; icon: LucideIcon; label: string }[] = [
-    { kind: 'image', icon: Image, label: 'Dashboard.Phrase.SaveImage' },
-    { kind: 'text', icon: FileText, label: 'Dashboard.Phrase.SaveText' }
+    { icon: Image, kind: 'image', label: 'Dashboard.Phrase.SaveImage' },
+    { icon: FileText, kind: 'text', label: 'Dashboard.Phrase.SaveText' }
 ];
 
 export default function DashboardPhrase({ kind, onClose }: { kind: VaultKind; onClose: () => void }) {
-    const [error, setError] = useState('');
-    const [secret, setSecret] = useState('');
-    const [password, setPassword] = useState('');
-    const [revealed, setRevealed] = useState(false);
-    const [notice, setNotice] = useState({ ok: true, text: '' });
-    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState(''),
+        [secret, setSecret] = useState(''),
+        [password, setPassword] = useState(''),
+        [revealed, setRevealed] = useState(false),
+        [notice, setNotice] = useState({ ok: true, text: '' }),
+        [isLoading, setIsLoading] = useState(false),
+        isKey = kind === 'privateKey',
+        words = secret.length === 0 ? [] : secret.trim().split(/\s+/u),
+        exportList = isKey ? exportMap.filter((item) => item.kind === 'text') : exportMap,
+        unlockLabel = isKey ? T('Dashboard.Phrase.UnlockKey') : T('Dashboard.Phrase.Unlock'),
+        missingError = isKey ? T('Dashboard.Phrase.ErrorMissingKey') : T('Dashboard.Phrase.ErrorMissing'),
+        onExport = async (format: 'image' | 'text') => {
+            const bridge = getExporter();
 
-    const isKey = kind === 'privateKey';
+            if (secret.length === 0) {
+                return;
+            }
 
-    const words = secret.length === 0 ? [] : secret.trim().split(/\s+/);
+            // oxlint-disable-next-line react/purity
+            const stamp = new Date().toISOString().slice(0, 10),
+                name = isKey ? `nura-private-key-${stamp}` : `nura-recovery-phrase-${stamp}`,
+                body = isKey ? secret : words.map((word, index) => `${index + 1}. ${word}`).join('\n'),
+                failure =
+                    format === 'image'
+                        ? await bridge.saveImage(
+                              phraseToPng(words, T('Dashboard.Phrase.ExportImageTitle'), T('Dashboard.Phrase.ExportImageWarning')),
+                              `${name}.png`
+                          )
+                        : await bridge.saveText(body, `${name}.txt`);
 
-    const exportList = isKey ? exportMap.filter((item) => item.kind === 'text') : exportMap;
+            // Closing iOS's save sheet is the user's own choice, not a failure.
+            if (failure === 'cancelled') {
+                return;
+            }
 
-    const unlockLabel = isKey ? T('Dashboard.Phrase.UnlockKey') : T('Dashboard.Phrase.Unlock');
-    const missingError = isKey ? T('Dashboard.Phrase.ErrorMissingKey') : T('Dashboard.Phrase.ErrorMissing');
+            if (failure.length === 0) {
+                const ios = getPlatform() === 'ios',
+                    place = { image: ios ? 'Photos' : 'Image', text: ios ? 'Files' : 'Text' };
 
-    const onExport = async (format: 'image' | 'text') => {
-        const bridge = getExporter();
-
-        if (secret.length === 0) {
-            return;
-        }
-
-        // oxlint-disable-next-line react/purity
-        const stamp = new Date().toISOString().slice(0, 10);
-        const name = isKey ? `nura-private-key-${stamp}` : `nura-recovery-phrase-${stamp}`;
-
-        const body = isKey ? secret : words.map((word, index) => `${index + 1}. ${word}`).join('\n');
-
-        const failure =
-            format === 'image'
-                ? await bridge.saveImage(phraseToPng(words, T('Dashboard.Phrase.ExportImageTitle'), T('Dashboard.Phrase.ExportImageWarning')), `${name}.png`)
-                : await bridge.saveText(body, `${name}.txt`);
-
-        // Closing iOS's save sheet is the user's own choice, not a failure.
-        if (failure === 'cancelled') {
-            return;
-        }
-
-        if (failure.length === 0) {
-            const ios = getPlatform() === 'ios';
-
-            const place = { image: ios ? 'Photos' : 'Image', text: ios ? 'Files' : 'Text' };
-
-            setNotice({ ok: true, text: T(`Dashboard.Phrase.ExportSaved${place[format]}`) });
-
-            return;
-        }
-
-        setNotice({ ok: false, text: failure === 'unsupported' ? T('Dashboard.Phrase.ExportUnsupported') : T('Dashboard.Phrase.ExportFailed') });
-    };
-
-    const onUnlock = async () => {
-        // Enter in the field can ask again while the first answer is still being worked out.
-        if (isLoading) {
-            return;
-        }
-
-        setError('');
-
-        if (password.trim().length === 0) {
-            setError(T('Dashboard.Phrase.ErrorRequired'));
-
-            return;
-        }
-
-        setIsLoading(true);
-
-        try {
-            if ((await passwordCheck(password)) !== 'ok') {
-                setError(T('Dashboard.Phrase.ErrorInvalid'));
+                setNotice({ ok: true, text: T(`Dashboard.Phrase.ExportSaved${place[format]}`) });
 
                 return;
             }
 
-            const stored = await getValueEncrypted('Wallet.Mnemonic', password);
+            setNotice({ ok: false, text: failure === 'unsupported' ? T('Dashboard.Phrase.ExportUnsupported') : T('Dashboard.Phrase.ExportFailed') });
+        },
+        onUnlock = async () => {
+            // Enter in the field can ask again while the first answer is still being worked out.
+            if (isLoading) {
+                return;
+            }
 
-            if (stored === undefined) {
+            setError('');
+
+            if (password.trim().length === 0) {
+                setError(T('Dashboard.Phrase.ErrorRequired'));
+
+                return;
+            }
+
+            setIsLoading(true);
+
+            try {
+                if ((await passwordCheck(password)) !== 'ok') {
+                    setError(T('Dashboard.Phrase.ErrorInvalid'));
+
+                    return;
+                }
+
+                const stored = await getValueEncrypted('Wallet.Mnemonic', password);
+
+                if (stored === undefined) {
+                    setError(missingError);
+
+                    return;
+                }
+
+                setSecret(stored.trim());
+            } catch {
                 setError(missingError);
-
-                return;
+            } finally {
+                setIsLoading(false);
             }
-
-            setSecret(stored.trim());
-        } catch {
-            setError(missingError);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+        };
 
     return (
         <Modal scroll onClose={onClose}>
@@ -157,6 +152,7 @@ export default function DashboardPhrase({ kind, onClose }: { kind: VaultKind; on
                         /* Two columns before `sm` and no `truncate`: a word clipped to `busines` is written down that way. */
                         <SecretWords revealed={revealed}>
                             {words.map((word, index) => (
+                                // oxlint-disable-next-line react/no-array-index-key -- A phrase can repeat a word; its place is what tells the two apart.
                                 <SecretWord key={`${index}-${word}`} index={index} word={word} />
                             ))}
                         </SecretWords>

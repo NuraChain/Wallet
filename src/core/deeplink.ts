@@ -14,121 +14,113 @@ interface ParsedLink {
     callback: URL;
 }
 
-const scheme = 'nurawallet';
+const scheme = 'nurawallet',
+    pending: ParsedLink[] = [],
+    // Windows and Linux deliver the launch URL through both getCurrent() and onOpenUrl(); answering twice would prompt twice.
+    seen = new Set<string>(),
+    fromBase64Url = (value: string) => {
+        const padded = value.replaceAll('-', '+').replaceAll('_', '/');
 
-const pending: ParsedLink[] = [];
+        return new TextDecoder().decode(Uint8Array.from(atob(padded), (char) => char.codePointAt(0) ?? 0));
+    },
+    toBase64Url = (value: string) => {
+        const bytes = new TextEncoder().encode(value);
 
-// Windows and Linux deliver the launch URL through both getCurrent() and onOpenUrl(); answering twice would prompt twice.
-const seen = new Set<string>();
+        let raw = '';
 
-const fromBase64Url = (value: string) => {
-    const padded = value.replaceAll('-', '+').replaceAll('_', '/');
+        for (const byte of bytes) {
+            raw += String.fromCodePoint(byte);
+        }
 
-    return new TextDecoder().decode(Uint8Array.from(atob(padded), (char) => char.codePointAt(0) ?? 0));
-};
+        return btoa(raw).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/u, '');
+    },
+    parse = (raw: string): ParsedLink | undefined => {
+        let url: URL;
 
-const toBase64Url = (value: string) => {
-    const bytes = new TextEncoder().encode(value);
+        try {
+            url = new URL(raw);
+        } catch {
+            return undefined;
+        }
 
-    let raw = '';
+        if (url.protocol !== 'nurawallet:' || (url.hostname !== 'dapp' && !url.pathname.startsWith('//dapp'))) {
+            return undefined;
+        }
 
-    for (const byte of bytes) {
-        raw += String.fromCodePoint(byte);
-    }
+        const packed = url.searchParams.get('request');
 
-    return btoa(raw).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/u, '');
-};
+        if (packed === null || packed.length === 0) {
+            return undefined;
+        }
 
-const parse = (raw: string): ParsedLink | undefined => {
-    let url: URL;
+        let body: unknown;
 
-    try {
-        url = new URL(raw);
-    } catch {
-        return undefined;
-    }
+        try {
+            body = JSON.parse(fromBase64Url(packed));
+        } catch {
+            return undefined;
+        }
 
-    if (url.protocol !== 'nurawallet:' || (url.hostname !== 'dapp' && !url.pathname.startsWith('//dapp'))) {
-        return undefined;
-    }
+        if (typeof body !== 'object' || body === null || !('id' in body) || !('method' in body) || !('callback' in body)) {
+            return undefined;
+        }
 
-    const packed = url.searchParams.get('request');
+        const { id, method, callback } = body;
 
-    if (packed === null || packed.length === 0) {
-        return undefined;
-    }
+        if (typeof id !== 'string' || id.length === 0 || typeof method !== 'string' || typeof callback !== 'string') {
+            return undefined;
+        }
 
-    let body: unknown;
+        let target: URL;
 
-    try {
-        body = JSON.parse(fromBase64Url(packed));
-    } catch {
-        return undefined;
-    }
+        try {
+            target = new URL(callback);
+        } catch {
+            return undefined;
+        }
 
-    if (typeof body !== 'object' || body === null || !('id' in body) || !('method' in body) || !('callback' in body)) {
-        return undefined;
-    }
+        if (target.protocol !== 'https:') {
+            return undefined;
+        }
 
-    const { id, method, callback } = body;
+        const params = 'params' in body && Array.isArray(body.params) ? body.params : [];
 
-    if (typeof id !== 'string' || id.length === 0 || typeof method !== 'string' || typeof callback !== 'string') {
-        return undefined;
-    }
+        return { callback: target, id, method, params };
+    },
+    respond = async (link: ParsedLink) => {
+        const reply = await answerDapp({ id: link.id, label: 'deeplink', method: link.method, origin: link.callback.origin, params: link.params }),
+            target = new URL(link.callback.href);
 
-    let target: URL;
+        target.hash = `nura=${toBase64Url(JSON.stringify(reply))}`;
 
-    try {
-        target = new URL(callback);
-    } catch {
-        return undefined;
-    }
+        try {
+            await openUrl(target.href);
+        } catch {
+            // Best-effort: the request itself already ran.
+        }
+    },
+    handle = (raw: string) => {
+        const link = parse(raw);
 
-    if (target.protocol !== 'https:') {
-        return undefined;
-    }
+        if (link === undefined) {
+            return;
+        }
 
-    const params = 'params' in body && Array.isArray(body.params) ? body.params : [];
+        if (seen.has(link.id)) {
+            return;
+        }
 
-    return { id, method, params, callback: target };
-};
+        seen.add(link.id);
 
-const respond = async (link: ParsedLink) => {
-    const reply = await answerDapp({ id: link.id, label: 'deeplink', origin: link.callback.origin, method: link.method, params: link.params });
+        // A locked wallet cannot sign, so the request waits for the dashboard.
+        if (getVault() === undefined) {
+            pending.push(link);
 
-    const target = new URL(link.callback.href);
+            return;
+        }
 
-    target.hash = `nura=${toBase64Url(JSON.stringify(reply))}`;
-
-    try {
-        await openUrl(target.href);
-    } catch {
-        // Best-effort: the request itself already ran.
-    }
-};
-
-const handle = (raw: string) => {
-    const link = parse(raw);
-
-    if (link === undefined) {
-        return;
-    }
-
-    if (seen.has(link.id)) {
-        return;
-    }
-
-    seen.add(link.id);
-
-    // A locked wallet cannot sign, so the request waits for the dashboard.
-    if (getVault() === undefined) {
-        pending.push(link);
-
-        return;
-    }
-
-    void respond(link);
-};
+        void respond(link);
+    };
 
 export const flushDeepLinks = () => {
     while (pending.length > 0) {

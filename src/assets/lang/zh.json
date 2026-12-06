@@ -11,20 +11,10 @@
             "Maximize": "最大化",
             "Close": "关闭"
         },
-        "Failure": {
-            "Title": "Nura 钱包无法启动",
-            "Message": "您的钱包仍在此设备上。重新加载通常可以解决此问题。",
-            "Reload": "重新加载",
-            "Home": "重新开始"
-        },
         "Close": "关闭",
         "Field": {
             "ShowPassword": "显示密码",
             "HidePassword": "隐藏密码"
-        },
-        "Missing": {
-            "Title": "此页面不存在",
-            "Message": "没有任何内容丢失。您的钱包仍在此设备上。"
         },
         "Cancel": "取消",
         "Remove": "移除",
@@ -117,12 +107,6 @@
             "Browser": "浏览器",
             "Search": "搜索",
             "Swap": "兑换"
-        },
-        "Mouse": {
-            "Title": "钱包鼠标",
-            "Opacity": "不透明度",
-            "Full": "全屏",
-            "Exit": "退出全屏"
         },
         "Offline": {
             "Title": "无网络连接",
@@ -276,6 +260,8 @@
         "Browser": {
             "Title": "浏览器",
             "Placeholder": "搜索或输入网址",
+            "Start": "开始浏览",
+            "More": "更多",
             "TabEmpty": "新标签页",
             "TabClose": "关闭标签页",
             "TabNew": "新标签页",
@@ -287,16 +273,11 @@
             "FavoriteEdit": "编辑收藏",
             "FavoriteRemove": "移除收藏",
             "FavoriteEmpty": "你收藏的网站会显示在这里。",
-            "Recent": "历史记录",
-            "RecentEmpty": "你打开过的网站会显示在这里。",
             "Settings": "浏览器设置",
             "View": "页面布局",
             "ViewMobile": "移动版",
             "ViewDesktop": "桌面版",
             "ViewNote": "桌面版会向网站请求完整布局，对你打开的下一个页面生效。",
-            "History": "访问过的网站",
-            "HistoryCount": "本设备保留了 %s 条",
-            "Clear": "清除",
             "Cache": "已缓存的网站图标",
             "CacheSize": "%s 个图标，%s",
             "CacheClear": "清除缓存",

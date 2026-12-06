@@ -1,29 +1,26 @@
 import { ethers } from 'ethers';
 import type { SendParams } from '../type/wallet';
 
-const transferAbi = ['function transfer(address to, uint256 amount) returns (bool)'];
+const transferAbi = ['function transfer(address to, uint256 amount) returns (bool)'],
+    /* Shared by the estimate and the send, so the fee shown prices the transaction that goes out. */
+    describe = (signer: ethers.Wallet | ethers.HDNodeWallet, params: SendParams): ethers.TransactionRequest => {
+        if (params.token === undefined) {
+            return { to: params.to, value: ethers.parseUnits(params.amount, params.decimals) };
+        }
 
-/* Shared by the estimate and the send, so the fee shown prices the transaction that goes out. */
-const describe = (signer: ethers.Wallet | ethers.HDNodeWallet, params: SendParams): ethers.TransactionRequest => {
-    if (params.token === undefined) {
-        return { to: params.to, value: ethers.parseUnits(params.amount, params.decimals) };
-    }
+        const contract = new ethers.Contract(params.token.address, transferAbi, signer);
 
-    const contract = new ethers.Contract(params.token.address, transferAbi, signer);
-
-    return {
-        to: params.token.address,
-        data: contract.interface.encodeFunctionData('transfer', [params.to, ethers.parseUnits(params.amount, params.token.decimals)])
+        return {
+            data: contract.interface.encodeFunctionData('transfer', [params.to, ethers.parseUnits(params.amount, params.token.decimals)]),
+            to: params.token.address
+        };
     };
-};
 
 /** In native base units. */
 export const estimateFee = async (provider: ethers.Provider, from: string, signer: ethers.Wallet | ethers.HDNodeWallet, params: SendParams) => {
-    const request = describe(signer, params);
-
-    const [gas, fees] = await Promise.all([provider.estimateGas({ ...request, from }), provider.getFeeData()]);
-
-    const price = fees.maxFeePerGas ?? fees.gasPrice ?? 0n;
+    const request = describe(signer, params),
+        [gas, fees] = await Promise.all([provider.estimateGas({ ...request, from }), provider.getFeeData()]),
+        price = fees.maxFeePerGas ?? fees.gasPrice ?? 0n;
 
     return gas * price;
 };
@@ -42,7 +39,7 @@ export class PrivateKeyWalletManager {
     }
 
     public retrieve() {
-        return { Public: this.WalletSigner.address, Private: this.WalletSigner.privateKey };
+        return { Private: this.WalletSigner.privateKey, Public: this.WalletSigner.address };
     }
 
     public async sign(message: string | Uint8Array) {
@@ -71,16 +68,15 @@ class WalletManager {
     private readonly WalletDerive: ethers.HDNodeWallet;
 
     public constructor(mnemonic: string, index: number) {
-        const normalized = mnemonic.normalize('NFKD');
-
-        const wallet = ethers.HDNodeWallet.fromPhrase(normalized, '', `m/44'/60'/0'`);
+        const normalized = mnemonic.normalize('NFKD'),
+            wallet = ethers.HDNodeWallet.fromPhrase(normalized, '', `m/44'/60'/0'`);
 
         this.WalletDerive = wallet.derivePath(`0/${index}`);
         this.WalletAddress = this.WalletDerive.address;
     }
 
     public retrieve() {
-        return { Public: this.WalletDerive.address, Private: this.WalletDerive.privateKey };
+        return { Private: this.WalletDerive.privateKey, Public: this.WalletDerive.address };
     }
 
     public async sign(message: string | Uint8Array) {

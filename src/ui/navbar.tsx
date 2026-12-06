@@ -1,13 +1,18 @@
-import type { CSSProperties, ReactNode, Ref } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import type { ReactNode, Ref } from 'react';
+import { motion } from 'motion/react';
+import { Glass, TabBar } from 'glisse';
 
-import Button from './button';
-
-import { cn } from '../utility/cn';
 import { transition } from './motion';
+import { getDirection } from '../utility/language';
+
+export interface NavItem {
+    key: string;
+    label: string;
+    icon: ReactNode;
+}
 
 /**
- * The dashboard's bottom bar: a pill of tabs with one round action beside it.
+ * The dashboard's bottom bar: a Liquid Glass tab bar with one round action beside it.
  * It sits in the flow under the pages rather than over them, because a browser tab is a native view that no overlay reaches;
  * so it also owns the bottom inset the pages above it would otherwise pad for. Put it in an `AnimatePresence` with a key and
  * `mode='popLayout'`, and it drops out of sight as it leaves and rises back as it returns; popped out of the flow as it leaves, it
@@ -15,58 +20,52 @@ import { transition } from './motion';
  */
 export function NavBar({
     ref,
-    action,
-    count,
+    items,
     selected,
-    children
+    onSelect,
+    action
 }: {
     ref?: Ref<HTMLDivElement>;
+    items: NavItem[];
+    selected: string | null;
+    onSelect: (key: string) => void;
     action?: ReactNode;
-    count: number;
-    selected: number;
-    children: ReactNode;
 }) {
-    // Under reduced motion it only fades.
-    const reduced = useReducedMotion() === true;
-
-    // One pill behind every tab, slid to the one in view; the tabs share the width equally, so its place is the index alone.
-    const slide = { '--nav-count': count, '--nav-index': Math.max(selected, 0) } as CSSProperties;
+    // Glisse slides its lens from the left whatever the page's direction, so the bar is laid out left to right and an RTL
+    // page gets its tabs in reverse, as its own row would place them.
+    const order = getDirection() === 'rtl' ? [...items].reverse() : items;
 
     return (
         <motion.div
             ref={ref}
-            initial={reduced ? { opacity: 0 } : { transform: 'translateY(100%)', opacity: 0 }}
-            animate={reduced ? { opacity: 1 } : { transform: 'translateY(0%)', opacity: 1, transitionEnd: { transform: 'none' } }}
-            exit={reduced ? { opacity: 0 } : { transform: ['translateY(0%)', 'translateY(100%)'], opacity: 0 }}
+            initial={{ opacity: 0, transform: 'translateY(100%)' }}
+            animate={{ opacity: 1, transform: 'translateY(0%)', transitionEnd: { transform: 'none' } }}
+            exit={{ opacity: 0, transform: ['translateY(0%)', 'translateY(100%)'] }}
             transition={transition.sheet}
             className='flex shrink-0 items-center justify-center gap-3 px-4 pt-2 pb-[calc(0.75rem+var(--inset-bottom))]'
         >
-            <div
-                role='tablist'
-                style={slide}
-                className='relative flex h-14 max-w-sm min-w-0 flex-1 items-center rounded-full border border-line bg-base-2 p-1.5'
-            >
-                <div
-                    className={cn(
-                        'absolute inset-y-1.5 start-1.5 w-[calc((100%-0.75rem)/var(--nav-count))] rounded-full bg-btn-muted',
-                        'translate-x-[calc(var(--nav-index)*100%)] rtl:translate-x-[calc(var(--nav-index)*-100%)]',
-                        'transition-[translate,opacity] duration-(--duration-slide) ease-(--ease-slide)',
-                        selected < 0 && 'opacity-0'
-                    )}
-                />
-
-                {children}
-            </div>
+            {/* TabBar is made of the lighter glass of a field; it takes the plain glass of the round action beside it instead. Its
+                icons are 20px rather than glisse's 26px, which is an unlayered rule and so outranks a utility unless forced. */}
+            <TabBar
+                dir='ltr'
+                className='[--lg-field-glass:var(--lg-glass)] [--lg-field-shine:var(--lg-rim-shine)] [&_.lg-tab-icon>svg]:size-5!'
+                items={order.map((item) => ({ icon: item.icon, label: item.label, value: item.key }))}
+                value={selected}
+                onValueChange={onSelect}
+            />
 
             {action}
         </motion.div>
     );
 }
 
-export function NavTab({ label, icon, selected, onSelect }: { label: string; icon: ReactNode; selected: boolean; onSelect: () => void }) {
-    return <Button variant={selected ? 'navOn' : 'nav'} size='nav' role='tab' title={label} onClick={onSelect} icon={icon} />;
-}
-
+/** A round pane of glass as tall as the tab bar, holding one glyph. */
 export function NavAction({ label, icon, onClick }: { label: string; icon: ReactNode; onClick: () => void }) {
-    return <Button variant='chip' size='navAction' title={label} onClick={onClick} icon={icon} />;
+    return (
+        <button type='button' title={label} onClick={onClick} className='shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'>
+            <Glass interactive className='flex size-15 items-center justify-center rounded-full text-txt-normal'>
+                {icon}
+            </Glass>
+        </button>
+    );
 }

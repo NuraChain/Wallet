@@ -1,4 +1,4 @@
-import { emit, on, off } from '../utility/event';
+import { emit, off, on } from '../utility/event';
 
 let online = navigator.onLine;
 

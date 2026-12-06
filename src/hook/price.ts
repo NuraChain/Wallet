@@ -7,18 +7,15 @@ import type { PriceMap, TokenBalance } from '../type/token';
 import type { Network } from '../type/network';
 
 export const usePrices = (network: Network, nativeFormatted: string, tokens: TokenBalance[]) => {
-    const [held, setHeld] = useState<{ prices: PriceMap; at: number }>({ prices: {}, at: 0 });
-    const [loading, setLoading] = useState(true);
-
-    const online = useOnline();
-
-    const nativeId = getNativeCoinId(network.chainId);
-    const ids = useMemo(
-        () => [nativeId, ...tokens.map((item) => getTokenCoinId(network.chainId, item.token.address, item.token.coinId))].filter((id) => id.length > 0),
-        [nativeId, network.chainId, tokens]
-    );
-
-    const key = ids.join(',');
+    const [held, setHeld] = useState<{ prices: PriceMap; at: number }>({ at: 0, prices: {} }),
+        [loading, setLoading] = useState(true),
+        online = useOnline(),
+        nativeId = getNativeCoinId(network.chainId),
+        ids = useMemo(
+            () => [nativeId, ...tokens.map((item) => getTokenCoinId(network.chainId, item.token.address, item.token.coinId))].filter((id) => id.length > 0),
+            [nativeId, network.chainId, tokens]
+        ),
+        key = ids.join(',');
 
     useEffect(() => {
         let active = true;
@@ -56,5 +53,5 @@ export const usePrices = (network: Network, nativeFormatted: string, tokens: Tok
         return Number.isFinite(sum) ? sum : 0;
     }, [held, nativeId, network.chainId, nativeFormatted, tokens]);
 
-    return { prices: held.prices, total, loading, at: held.at };
+    return { at: held.at, loading, prices: held.prices, total };
 };

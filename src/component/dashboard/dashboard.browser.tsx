@@ -1,16 +1,15 @@
 import config from '../../config';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { X, ArrowLeft, ArrowRight, House, Lock, RotateCw, Search, Settings, TriangleAlert } from 'lucide-react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { Ellipsis, House, RotateCw, Search, TriangleAlert, Wallet } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 
-import WebFrame from '../../ui/webview';
+import WebFrame, { WebCard } from '../../ui/webview';
 import DashboardBrowserStart from './dashboard.browser.start';
 import DashboardBrowserSettings from './dashboard.browser.settings';
 
-import Button from '../../ui/button';
-import Toolbar, { ToolbarButton } from '../../ui/toolbar';
 import { useBack } from '../../hook/back';
-import { FieldLead, TextField } from '../../ui/field';
+import { useTint } from '../../hook/tint';
+import { GlassBar, GlassButton, GlassField, GlassLens, GlassStage } from '../../ui/glass';
 
 import { T } from '../../utility/language';
 import { imageCache } from '../../core/image';
@@ -20,12 +19,10 @@ import { disconnectAllDapps } from '../../core/dapp.rpc';
 import { dappIdentity, dappScript } from '../../core/dapp.script';
 import { setPresenceSite, watchPresencePage } from '../../core/presence';
 import {
-    addBrowserVisit,
     atBrowserStart,
-    clearBrowserHistory,
+    forgetBrowserHistory,
     frameLabel,
     getBrowserFavorites,
-    getBrowserHistory,
     getBrowserView,
     getNativeBrowser,
     getNativeTab,
@@ -38,34 +35,31 @@ import {
     watchLabel
 } from '../../core/browser';
 import { getPlatform } from '../../utility/platform';
+import { inkOn } from '../../utility/color';
 import { useHasStatusBar } from '../../hook/platform';
-import { Vertical } from '../../ui/stack';
 import type { Network } from '../../type/network';
-import type { BrowserFavorite, BrowserState, BrowserTab, BrowserView, BrowserVisit } from '../../type/browser';
-import { Block } from '../../ui/wrap';
+import type { BrowserFavorite, BrowserState, BrowserTab, BrowserView } from '../../type/browser';
 import Text from '../../ui/text';
-import { LoadStrip } from '../../ui/progress';
 
 // Only where a page stays loaded while hidden: desktop's child webviews and Android's bridge that holds several tabs.
-const keepsPages = () => nativeHoldsTabs() || (getNativeBrowser() === undefined && ['windows', 'macos', 'linux'].includes(getPlatform()));
+const keepsPages = () => nativeHoldsTabs() || (getNativeBrowser() === undefined && ['windows', 'macos', 'linux'].includes(getPlatform())),
+    toUrl = (value: string) => {
+        const trimmed = value.trim();
 
-const toUrl = (value: string) => {
-    const trimmed = value.trim();
+        if (trimmed.length === 0) {
+            return '';
+        }
 
-    if (trimmed.length === 0) {
-        return '';
-    }
+        if (/^https?:\/\//iu.test(trimmed)) {
+            return trimmed;
+        }
 
-    if (/^https?:\/\//iu.test(trimmed)) {
-        return trimmed;
-    }
+        if (/^[^\s/]+\.[^\s]{2,}/u.test(trimmed)) {
+            return `https://${trimmed}`;
+        }
 
-    if (/^[^\s/]+\.[^\s]{2,}/u.test(trimmed)) {
-        return `https://${trimmed}`;
-    }
-
-    return `${config.searchUrl}${encodeURIComponent(trimmed)}`;
-};
+        return `${config.searchUrl}${encodeURIComponent(trimmed)}`;
+    };
 
 export default function DashboardBrowser({
     network,
@@ -73,9 +67,8 @@ export default function DashboardBrowser({
     enabled,
     request,
     ticket,
-    fullToggle,
     searchPress,
-    onFull,
+    onPage,
     onExit
 }: {
     network: Network;
@@ -84,62 +77,35 @@ export default function DashboardBrowser({
     enabled: boolean;
     request: string;
     ticket: number;
-    /** A counter, bumped per press of the mouse menu's full screen. */
-    fullToggle: number;
     /** A counter, bumped per press of the nav bar's search: the address field takes the focus. */
     searchPress: number;
-    /** Whether the page is in full screen, or undefined on the start page, where there is none. */
-    onFull: (full: boolean | undefined) => void;
+    /** Whether a page is open, rather than the start page. */
+    onPage: (open: boolean) => void;
     onExit: () => void;
 }) {
-    const [settings, setSettings] = useState(false);
-    const [view, setView] = useState<BrowserView>('mobile');
-    const [visits, setVisits] = useState<BrowserVisit[]>([]);
-    const [favorites, setFavorites] = useState<BrowserFavorite[]>([]);
-    const [icons, setIcons] = useState({ bytes: 0, count: 0, blocked: 0 });
-    const [connections, setConnections] = useState(0);
-    // A list of one: the frames and the native bridges are addressed by tab.
-    const [tabs, setTabs] = useState<BrowserTab[]>([{ id: 1, entries: [], index: -1, draft: '', reload: 0, home: false }]);
-
-    const active = tabs[0].id;
-
-    const [fullMode, setFullMode] = useState(false);
-    const [seenToggle, setSeenToggle] = useState(fullToggle);
-    const [seenSearch, setSeenSearch] = useState(searchPress);
-    const [focusing, setFocusing] = useState(0);
-
-    const addressRef = useRef<HTMLInputElement>(null);
-
-    const [live, setLive] = useState<Map<number, BrowserState>>(new Map());
-    const [notice, setNotice] = useState<Map<number, string>>(new Map());
-
-    const hasStatusBar = useHasStatusBar();
-
-    const tab = tabs.find((item) => item.id === active) ?? tabs[0];
-
-    const current = tab.index < 0 ? '' : tab.entries[tab.index];
-
-    const start = atBrowserStart(tab);
-
-    const state = live.get(tab.id);
-
-    const native = getNativeBrowser() !== undefined;
-
-    // Derived, so coming home never leaves a page with no chrome and no way back.
-    const full = fullMode && !start;
-
-    if (fullToggle !== seenToggle) {
-        setSeenToggle(fullToggle);
-
-        if (!start) {
-            setFullMode(!full);
-        }
-    }
+    const [settings, setSettings] = useState(false),
+        [view, setView] = useState<BrowserView>('mobile'),
+        [favorites, setFavorites] = useState<BrowserFavorite[]>([]),
+        [icons, setIcons] = useState({ blocked: 0, bytes: 0, count: 0 }),
+        [connections, setConnections] = useState(0),
+        // A list of one: the frames and the native bridges are addressed by tab.
+        [tabs, setTabs] = useState<BrowserTab[]>([{ draft: '', entries: [], home: false, id: 1, index: -1, reload: 0 }]),
+        active = tabs[0].id,
+        [seenSearch, setSeenSearch] = useState(searchPress),
+        [focusing, setFocusing] = useState(0),
+        addressRef = useRef<HTMLInputElement>(null),
+        [live, setLive] = useState<Map<number, BrowserState>>(new Map()),
+        [notice, setNotice] = useState<Map<number, string>>(new Map()),
+        hasStatusBar = useHasStatusBar(),
+        tab = tabs.find((item) => item.id === active) ?? tabs[0],
+        current = tab.index < 0 ? '' : tab.entries[tab.index],
+        start = atBrowserStart(tab),
+        state = live.get(tab.id),
+        native = getNativeBrowser() !== undefined;
 
     if (searchPress !== seenSearch) {
         setSeenSearch(searchPress);
 
-        setFullMode(false);
         setFocusing((value) => value + 1);
     }
 
@@ -152,8 +118,8 @@ export default function DashboardBrowser({
     }, [focusing]);
 
     useEffect(() => {
-        onFull(start ? undefined : full);
-    }, [onFull, start, full]);
+        onPage(!start);
+    }, [onPage, start]);
 
     // A link followed inside the page is reported by the native view, not entered here.
     const page = start ? '' : (state?.url ?? '') || current;
@@ -172,7 +138,7 @@ export default function DashboardBrowser({
 
     useEffect(() => {
         if (native || start || !inView) {
-            return undefined;
+            return;
         }
 
         return watchPresencePage(frameLabel(tab.id));
@@ -187,48 +153,22 @@ export default function DashboardBrowser({
         };
     }, [hasStatusBar, inView, start, tab.id]);
 
-    useEffect(() => {
-        if (!full) {
-            return undefined;
-        }
-
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                setFullMode(false);
-            }
-        };
-
-        window.addEventListener('keydown', onKey);
-
-        return () => {
-            window.removeEventListener('keydown', onKey);
-        };
-    }, [full]);
-
     const script = useMemo(() => dappScript(dappIdentity(network.chainId, 'native')), [network.chainId]);
 
     useEffect(() => {
         getNativeBrowser()?.setDappScript?.(script);
     }, [script]);
 
-    const originGlyph = () => {
-        if (current.startsWith('http://')) {
-            return <TriangleAlert size={16} className='text-txt-error' />;
-        }
-
-        if (current.startsWith('https://')) {
-            return <Lock size={14} />;
-        }
-
-        return <Search size={16} />;
-    };
-
-    const canBack = tab.home || (native ? state?.canBack === true : tab.index >= 0);
-    const canForward = native ? state?.canForward === true : tab.index < tab.entries.length - 1;
-
-    const patch = (id: number, change: (item: BrowserTab) => BrowserTab) => {
-        setTabs((list) => list.map((item) => (item.id === id ? change(item) : item)));
-    };
+    const tint = useTint(),
+        // Light ink is wanted on a dark tint, which is the glass's dark theme.
+        onTint = tint.length > 0 ? inkOn(tint) : undefined,
+        barTheme = onTint === undefined ? undefined : { dark: 'light' as const, light: 'dark' as const }[onTint],
+        insecure = current.startsWith('http://'),
+        canBack = tab.home || (native ? state?.canBack === true : tab.index >= 0),
+        canForward = native ? state?.canForward === true : tab.index < tab.entries.length - 1,
+        patch = (id: number, change: (item: BrowserTab) => BrowserTab) => {
+            setTabs((list) => list.map((item) => (item.id === id ? change(item) : item)));
+        };
 
     useEffect(
         () =>
@@ -251,11 +191,12 @@ export default function DashboardBrowser({
     useEffect(() => {
         const load = async () => {
             setView(await getBrowserView());
-            setVisits(await getBrowserHistory());
             setFavorites(await getBrowserFavorites());
         };
 
         void load();
+
+        void forgetBrowserHistory();
     }, []);
 
     useEffect(() => {
@@ -265,6 +206,7 @@ export default function DashboardBrowser({
 
         void imageCache.getCacheSize('unknown').then(setIcons);
 
+        // oxlint-disable-next-line react/set-state-in-effect -- The counts are read as the menu opens; nothing announces a change to them.
         setConnections(getConnections().length);
     }, [settings]);
 
@@ -278,61 +220,59 @@ export default function DashboardBrowser({
         patch(active, (item) => {
             const next = [...item.entries.slice(0, item.index + 1), url];
 
-            return { ...item, entries: next, index: next.length - 1, draft: url, home: false };
+            return { ...item, draft: url, entries: next, home: false, index: next.length - 1 };
         });
 
         setNotice((map) => new Map(map).set(active, ''));
-
-        void addBrowserVisit(url).then(setVisits);
     };
+
+    const onRequest = useEffectEvent(onOpen);
 
     useEffect(() => {
         if (ticket > 0 && request.length > 0) {
-            onOpen(request);
+            // oxlint-disable-next-line react/set-state-in-effect -- Opening the page asked for is what this effect is for.
+            onRequest(request);
         }
     }, [ticket, request]);
 
     const onStep = (offset: number) => {
-        if (tab.home && offset < 0) {
-            patch(active, (item) => ({ ...item, home: false }));
+            if (tab.home && offset < 0) {
+                patch(active, (item) => ({ ...item, home: false }));
 
-            return;
-        }
-
-        const bridge = getNativeTab(frameLabel(active));
-
-        if (bridge !== undefined) {
-            if (offset < 0) {
-                bridge.back();
-            } else {
-                bridge.forward();
+                return;
             }
 
-            return;
-        }
+            const bridge = getNativeTab(frameLabel(active));
 
-        const next = tab.index + offset;
+            if (bridge !== undefined) {
+                if (offset < 0) {
+                    bridge.back();
+                } else {
+                    bridge.forward();
+                }
 
-        if (next < 0 || next >= tab.entries.length) {
-            return;
-        }
+                return;
+            }
 
-        patch(active, (item) => ({ ...item, index: next, draft: item.entries[next], home: false }));
-    };
+            const next = tab.index + offset;
 
-    const onHome = () => {
-        patch(active, (item) => ({ ...item, home: true }));
-    };
+            if (next < 0 || next >= tab.entries.length) {
+                return;
+            }
 
-    // Out of full screen first, then back through the page's history, and out of the browser at its first page.
+            patch(active, (item) => ({ ...item, draft: item.entries[next], home: false, index: next }));
+        },
+        onHome = () => {
+            patch(active, (item) => ({ ...item, home: true }));
+        };
+
+    // Back through the page's history, and out of the browser at its first page.
     useBack(() => {
         if (!inView) {
             return false;
         }
 
-        if (full) {
-            setFullMode(false);
-        } else if (canBack) {
+        if (canBack) {
             onStep(-1);
         } else {
             onExit();
@@ -342,154 +282,110 @@ export default function DashboardBrowser({
     });
 
     const onView = (chosen: BrowserView) => {
-        setView(chosen);
+            setView(chosen);
 
-        void setBrowserView(chosen);
-    };
+            void setBrowserView(chosen);
+        },
+        onClearCache = () => {
+            const run = async () => {
+                clearSiteIcons();
 
-    const onClearCache = () => {
-        const run = async () => {
-            clearSiteIcons();
+                await imageCache.clearKind('unknown');
 
-            await imageCache.clearKind('unknown');
+                setIcons(await imageCache.getCacheSize('unknown'));
+            };
 
-            setIcons(await imageCache.getCacheSize('unknown'));
-        };
+            void run();
+        },
+        onDisconnect = () => {
+            const run = async () => {
+                await disconnectAllDapps();
 
-        void run();
-    };
+                setConnections(0);
+            };
 
-    const onClear = () => {
-        const run = async () => {
-            setVisits([]);
+            void run();
+        },
+        onFavorites = (next: BrowserFavorite[]) => {
+            setFavorites(next);
 
-            await clearBrowserHistory();
-
-            setIcons(await imageCache.getCacheSize('unknown'));
-        };
-
-        void run();
-    };
-
-    const onDisconnect = () => {
-        const run = async () => {
-            await disconnectAllDapps();
-
-            setConnections(0);
-        };
-
-        void run();
-    };
-
-    const onFavorites = (next: BrowserFavorite[]) => {
-        setFavorites(next);
-
-        void setBrowserFavorites(next);
-    };
-
-    const onFavoriteSave = (item: BrowserFavorite) => {
-        onFavorites(favorites.some((held) => held.id === item.id) ? favorites.map((held) => (held.id === item.id ? item : held)) : [...favorites, item]);
-    };
-
-    const onFavoriteRemove = (id: string) => {
-        onFavorites(favorites.filter((item) => item.id !== id));
-    };
-
-    // A favourite allowed to notify stays loaded out of sight, so its notifications arrive without opening it. Not while the
-    // tab in front shows it: two copies of one site would share its session, and the gap between notifications drops one.
-    const frontOrigin = start ? '' : originOf(current);
-
-    const watched = keepsPages() ? favorites.filter((item) => item.notifications === true && originOf(item.url) !== frontOrigin) : [];
+            void setBrowserFavorites(next);
+        },
+        onFavoriteSave = (item: BrowserFavorite) => {
+            onFavorites(favorites.some((held) => held.id === item.id) ? favorites.map((held) => (held.id === item.id ? item : held)) : [...favorites, item]);
+        },
+        onFavoriteRemove = (id: string) => {
+            onFavorites(favorites.filter((item) => item.id !== id));
+        },
+        // A favourite allowed to notify stays loaded out of sight, so its notifications arrive without opening it. Not while the
+        // tab in front shows it: two copies of one site would share its session, and the gap between notifications drops one.
+        frontOrigin = start ? '' : originOf(current),
+        watched = keepsPages() ? favorites.filter((item) => item.notifications === true && originOf(item.url) !== frontOrigin) : [];
 
     return (
-        <Vertical relative squeeze='y' grow>
-            {!full && (
-                <Toolbar>
-                    <ToolbarButton tone='danger' onClick={onExit} icon={<X size={16} />} />
+        <GlassStage tint={tint.length > 0 ? tint : undefined}>
+            <GlassBar theme={barTheme}>
+                {/* Home from a page; on the start page, which is home already, the way back to the wallet. */}
+                <GlassButton
+                    title={start ? T('Dashboard.Browser.Exit') : T('Dashboard.Browser.Home')}
+                    onClick={start ? onExit : onHome}
+                    icon={start ? <Wallet /> : <House />}
+                />
 
-                    <ToolbarButton
-                        disabled={!canBack}
-                        onClick={() => {
-                            onStep(-1);
-                        }}
-                        icon={<ArrowLeft size={16} className='rtl:rotate-180' />}
-                    />
+                {!start && insecure && (
+                    <GlassLens tone='error'>
+                        <TriangleAlert size={18} />
 
-                    <ToolbarButton
-                        disabled={!canForward}
-                        onClick={() => {
-                            onStep(1);
-                        }}
-                        icon={<ArrowRight size={16} className='rtl:rotate-180' />}
-                    />
+                        <Text as='span' variant='plain' srOnly text={T('Dashboard.Browser.Insecure')} />
+                    </GlassLens>
+                )}
 
-                    <Block squeeze='x' grow>
-                        <TextField
-                            ref={addressRef}
-                            dir={tab.draft.length > 0 ? 'ltr' : undefined}
-                            value={tab.draft}
-                            placeholder={T('Dashboard.Browser.Placeholder')}
-                            onValue={(value) => {
-                                patch(active, (item) => ({ ...item, draft: value }));
-                            }}
-                            onEnter={() => {
-                                onOpen(tab.draft);
-                            }}
-                            size='compact'
-                            truncate
-                            room='both'
-                            textSize='tiny'
-                            leading={
-                                <FieldLead>
-                                    {originGlyph()}
+                <GlassField
+                    ref={addressRef}
+                    dir={tab.draft.length > 0 ? 'ltr' : undefined}
+                    value={tab.draft}
+                    placeholder={T('Dashboard.Browser.Placeholder')}
+                    icon={start ? <Search /> : undefined}
+                    onValue={(value) => {
+                        patch(active, (item) => ({ ...item, draft: value }));
+                    }}
+                    onEnter={() => {
+                        onOpen(tab.draft);
+                    }}
+                    trailing={
+                        start ? undefined : (
+                            <GlassButton
+                                size='sm'
+                                title={T('Dashboard.Browser.Reload')}
+                                onClick={() => {
+                                    patch(active, (item) => ({ ...item, home: false, reload: item.reload + 1 }));
+                                }}
+                                icon={<RotateCw className={state?.loading === true ? 'animate-spin' : undefined} />}
+                            />
+                        )
+                    }
+                />
 
-                                    {current.startsWith('http://') && (
-                                        <Text as='span' variant='plain' srOnly>
-                                            {T('Dashboard.Browser.Insecure')}
-                                        </Text>
-                                    )}
-                                </FieldLead>
-                            }
-                            trailing={
-                                <Button
-                                    variant='fieldAction'
-                                    onClick={() => {
-                                        patch(active, (item) => ({ ...item, reload: item.reload + 1, home: false }));
-                                    }}
-                                    icon={<RotateCw size={16} className={state?.loading === true ? 'animate-spin' : ''} />}
-                                />
-                            }
-                        />
-                    </Block>
+                <GlassButton
+                    title={T('Dashboard.Browser.More')}
+                    onClick={() => {
+                        setSettings(true);
+                    }}
+                    icon={<Ellipsis />}
+                />
+            </GlassBar>
 
-                    <ToolbarButton
-                        onClick={
-                            start
-                                ? () => {
-                                      setSettings(true);
-                                  }
-                                : onHome
-                        }
-                        icon={start ? <Settings size={16} /> : <House size={16} />}
-                    />
-                </Toolbar>
-            )}
-
-            {/* One per tab, since it remembers how far the load it is showing has got. */}
-            <LoadStrip key={tab.id} hidden={full} loading={state !== undefined && state.loading} progress={state?.progress ?? 0} />
-
-            <Block relative squeeze='y' grow>
+            <WebCard>
                 {tabs.map((item) => {
-                    const front = item.id === active;
-
-                    const shown = front && !atBrowserStart(item);
+                    const front = item.id === active,
+                        shown = front && !atBrowserStart(item);
 
                     return (
                         <WebFrame
                             key={item.id}
                             url={item.index < 0 ? '' : item.entries[item.index]}
                             label={frameLabel(item.id)}
-                            enabled={enabled && shown}
+                            enabled={enabled && shown && !settings}
                             desktop={view === 'desktop'}
                             reload={item.reload}
                             script={script}
@@ -502,7 +398,6 @@ export default function DashboardBrowser({
                             {front && !shown ? (
                                 <DashboardBrowserStart
                                     favorites={favorites}
-                                    visits={visits}
                                     notice={notice.get(item.id) ?? ''}
                                     onOpen={onOpen}
                                     onFavoriteSave={onFavoriteSave}
@@ -524,28 +419,38 @@ export default function DashboardBrowser({
                         front={false}
                     />
                 ))}
-            </Block>
+            </WebCard>
 
             <AnimatePresence>
                 {settings && (
                     <DashboardBrowserSettings
                         key='browser-settings'
                         view={view}
-                        visits={visits.length}
                         icons={icons.count}
                         blocked={icons.blocked}
                         iconBytes={icons.bytes}
                         connections={connections}
                         onView={onView}
-                        onClear={onClear}
                         onClearCache={onClearCache}
                         onDisconnect={onDisconnect}
+                        page={{
+                            canBack,
+                            canForward: !start && canForward,
+                            onBack: () => {
+                                setSettings(false);
+                                onStep(-1);
+                            },
+                            onForward: () => {
+                                setSettings(false);
+                                onStep(1);
+                            }
+                        }}
                         onClose={() => {
                             setSettings(false);
                         }}
                     />
                 )}
             </AnimatePresence>
-        </Vertical>
+        </GlassStage>
     );
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 
 import Spinner from './spinner';
 
@@ -8,20 +8,18 @@ import { surfacePanel } from './panel';
 import { getDirection } from '../utility/language';
 import { spring, transition } from './motion';
 
-const useRise = () => ({
-    initial: { opacity: 0, transform: useReducedMotion() === true ? 'translateY(0px)' : 'translateY(8px)' },
+const rise = {
     animate: {
         opacity: 1,
         transform: 'translateY(0px)',
         transition: { ...transition.reveal, transform: spring.surface },
         transitionEnd: { transform: 'none' }
-    }
-});
+    },
+    initial: { opacity: 0, transform: 'translateY(8px)' }
+};
 
 export function Screen({ enter, backdrop = false, children }: { enter: 'fade' | 'rise'; backdrop?: boolean; children: ReactNode }) {
-    const rise = useRise();
-
-    const motionProps = enter === 'fade' ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: transition.reveal } } : rise;
+    const motionProps = enter === 'fade' ? { animate: { opacity: 1, transition: transition.reveal }, initial: { opacity: 0 } } : rise;
 
     return (
         <motion.div {...motionProps} className={cn('relative size-full', backdrop && 'bg-base-1')}>
@@ -32,7 +30,7 @@ export function Screen({ enter, backdrop = false, children }: { enter: 'fade' | 
 
 export function EntryCard({ children }: { children: ReactNode }) {
     return (
-        <motion.div {...useRise()} className={cn(surfacePanel, 'flex w-full max-w-md flex-col gap-4 rounded-dialog p-6')}>
+        <motion.div {...rise} className={cn(surfacePanel, 'flex w-full max-w-md flex-col gap-4 rounded-dialog p-6')}>
             {children}
         </motion.div>
     );

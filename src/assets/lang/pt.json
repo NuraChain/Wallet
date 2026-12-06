@@ -11,20 +11,10 @@
             "Maximize": "Maximizar",
             "Close": "Fechar"
         },
-        "Failure": {
-            "Title": "Não foi possível iniciar a Nura Wallet",
-            "Message": "Sua carteira continua neste dispositivo. Recarregar costuma resolver.",
-            "Reload": "Recarregar",
-            "Home": "Começar de novo"
-        },
         "Close": "Fechar",
         "Field": {
             "ShowPassword": "Mostrar senha",
             "HidePassword": "Ocultar senha"
-        },
-        "Missing": {
-            "Title": "Esta tela não existe",
-            "Message": "Nada foi perdido. Sua carteira continua neste dispositivo."
         },
         "Cancel": "Cancelar",
         "Remove": "Remover",
@@ -117,12 +107,6 @@
             "Browser": "Navegador",
             "Search": "Pesquisar",
             "Swap": "Troca"
-        },
-        "Mouse": {
-            "Title": "Mouse da carteira",
-            "Opacity": "Opacidade",
-            "Full": "Tela cheia",
-            "Exit": "Sair da tela cheia"
         },
         "Offline": {
             "Title": "Sem conexão com a internet",
@@ -276,6 +260,8 @@
         "Browser": {
             "Title": "Navegador",
             "Placeholder": "Pesquise ou digite um endereço",
+            "Start": "Comece a navegar",
+            "More": "Mais",
             "TabEmpty": "Nova aba",
             "TabClose": "Fechar aba",
             "TabNew": "Nova aba",
@@ -287,16 +273,11 @@
             "FavoriteEdit": "Editar favorito",
             "FavoriteRemove": "Remover favorito",
             "FavoriteEmpty": "Os sites que você guardar aparecerão aqui.",
-            "Recent": "Histórico",
-            "RecentEmpty": "Os sites que você abrir aparecerão aqui.",
             "Settings": "Configurações do navegador",
             "View": "Layout da página",
             "ViewMobile": "Celular",
             "ViewDesktop": "Computador",
             "ViewNote": "O modo computador pede aos sites o layout completo. Vale para a próxima página que você abrir.",
-            "History": "Sites visitados",
-            "HistoryCount": "%s guardados neste dispositivo",
-            "Clear": "Limpar",
             "Cache": "Ícones de sites em cache",
             "CacheSize": "%s ícones, %s",
             "CacheClear": "Limpar cache",

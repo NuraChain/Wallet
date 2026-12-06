@@ -5,35 +5,35 @@ import { useHasStatusBar, useIsWindows } from '../hook/platform';
 import { useTint } from '../hook/tint';
 
 export const inset = {
-    sheetTop: 'pt-[var(--inset-top)]',
+    edgeBottom: 'pb-[calc(1rem+var(--inset-bottom))] sm:pb-[calc(1.5rem+var(--inset-bottom))]',
     modalFrame: 'pt-[calc(1rem+var(--inset-top))] pb-[calc(1rem+var(--inset-bottom))]',
-    tabTop: { windows: 'pt-8', device: 'pt-[calc(0.375rem+var(--inset-top))]' },
+    // Stops short of the navigation bar rather than padding for it: the bar's inset drops to zero while
+    // Android's keyboard is up, and as padding it moved everything under the sheet's last control.
+    sheetBottom: 'max-h-[calc(100%-var(--inset-bottom))]',
+    sheetTop: 'pt-[var(--inset-top)]',
 
     tabBottom: 'pb-[calc(1.5rem+var(--inset-bottom))]',
 
-    edgeBottom: 'pb-[calc(1rem+var(--inset-bottom))] sm:pb-[calc(1.5rem+var(--inset-bottom))]'
+    tabTop: { device: 'pt-[calc(0.375rem+var(--inset-top))]', windows: 'pt-8' }
 } as const;
 
 export const layer = {
     base: 'z-10',
     chrome: 'z-20',
-    popover: 'z-30',
     dialog: 'z-40',
-    // A browser tab is a native view no z-index reaches, so an open page still covers this.
-    mouse: 'z-100'
+    popover: 'z-30'
 } as const;
 
 const topMap = {
-    browser: { windows: 'pt-8', device: 'pt-[var(--inset-top)]' },
-    intro: { windows: 'pt-10', device: 'pt-[var(--inset-top)]' }
-} as const;
-
-const bodyMap = {
-    tab: 'mx-auto flex min-h-full w-full max-w-lg flex-col px-4 sm:px-6 lg:max-w-4xl',
-    // Runs under a gesture bar or iOS home indicator; stopping short leaves a strip of wallet colour.
-    browser: 'relative flex size-full flex-col pb-[var(--inset-bar)]',
-    intro: `bg-base-1 flex size-full flex-col px-4 sm:px-6 ${inset.edgeBottom}`
-} as const;
+        browser: { device: 'pt-[var(--inset-top)]', windows: 'pt-8' },
+        intro: { device: 'pt-[var(--inset-top)]', windows: 'pt-10' }
+    } as const,
+    bodyMap = {
+        // Runs under a gesture bar or iOS home indicator; stopping short leaves a strip of wallet colour.
+        browser: 'relative flex size-full flex-col pb-[var(--inset-bar)]',
+        intro: `bg-base-1 flex size-full flex-col px-4 sm:px-6 ${inset.edgeBottom}`,
+        tab: 'mx-auto flex min-h-full w-full max-w-lg flex-col px-4 sm:px-6 lg:max-w-4xl'
+    } as const;
 
 // The site's colour arrives at runtime, so it is a style rather than a class.
 function BarTint() {
@@ -60,10 +60,9 @@ export default function PageContainer({
     bar?: boolean;
     children: ReactNode;
 } & Omit<HTMLAttributes<HTMLDivElement>, 'className' | 'children'>) {
-    const isWindows = useIsWindows();
-    const hasStatusBar = useHasStatusBar();
-
-    const top = variant === 'tab' ? '' : topMap[variant][isWindows ? 'windows' : 'device'];
+    const isWindows = useIsWindows(),
+        hasStatusBar = useHasStatusBar(),
+        top = variant === 'tab' ? '' : topMap[variant][isWindows ? 'windows' : 'device'];
 
     return (
         <div className={cn(bodyMap[variant], variant === 'tab' && (bar ? 'pb-6' : inset.tabBottom), top, center && 'items-center justify-center')} {...rest}>

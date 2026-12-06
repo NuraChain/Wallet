@@ -34,44 +34,43 @@ export default function SiteForm({
     onSave: (item: SiteEntry) => void;
     onClose: () => void;
 }) {
-    const [name, setName] = useState(item?.name ?? '');
-    const [url, setUrl] = useState(item?.url ?? '');
-    const [microphone, setMicrophone] = useState(item?.microphone === true);
-    const [camera, setCamera] = useState(item?.camera === true);
-    const [notifications, setNotifications] = useState(item?.notifications === true);
-    const [error, setError] = useState('');
+    const [name, setName] = useState(item?.name ?? ''),
+        [url, setUrl] = useState(item?.url ?? ''),
+        [microphone, setMicrophone] = useState(item?.microphone === true),
+        [camera, setCamera] = useState(item?.camera === true),
+        [notifications, setNotifications] = useState(item?.notifications === true),
+        [error, setError] = useState(''),
+        onConfirm = () => {
+            const typed = url.trim();
 
-    const onConfirm = () => {
-        const typed = url.trim();
+            if (typed.length === 0) {
+                setError(T('Dashboard.Site.Invalid'));
 
-        if (typed.length === 0) {
-            setError(T('Dashboard.Site.Invalid'));
+                return;
+            }
 
-            return;
-        }
+            const full = /^[a-z][a-z0-9+.-]*:\/\//iu.test(typed) ? typed : `https://${typed}`;
 
-        const full = /^[a-z][a-z0-9+.-]*:\/\//iu.test(typed) ? typed : `https://${typed}`;
+            try {
+                void new URL(full);
+            } catch {
+                setError(T('Dashboard.Site.Invalid'));
 
-        try {
-            void new URL(full);
-        } catch {
-            setError(T('Dashboard.Site.Invalid'));
+                return;
+            }
 
-            return;
-        }
+            const label = name.trim();
 
-        const label = name.trim();
-
-        // A switch left off is not written, so an older favourite reads the same as both off.
-        onSave({
-            id: item?.id ?? crypto.randomUUID(),
-            name: label.length > 0 ? label : getSiteHost(full),
-            url: full,
-            ...(microphone ? { microphone: true } : {}),
-            ...(camera ? { camera: true } : {}),
-            ...(notifications ? { notifications: true } : {})
-        });
-    };
+            // A switch left off is not written, so an older favourite reads the same as both off.
+            onSave({
+                id: item?.id ?? crypto.randomUUID(),
+                name: label.length > 0 ? label : getSiteHost(full),
+                url: full,
+                ...(microphone ? { microphone: true } : {}),
+                ...(camera ? { camera: true } : {}),
+                ...(notifications ? { notifications: true } : {})
+            });
+        };
 
     return (
         <Modal onClose={onClose}>

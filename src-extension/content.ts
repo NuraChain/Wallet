@@ -21,54 +21,51 @@ const toPage = (kind: 'reply' | 'event', payload: unknown) => {
 let port: chrome.runtime.Port | undefined;
 
 // Failed with 4900 if the worker dies mid-call, so the page is not left waiting forever.
-const unanswered = new Set<string>();
+const unanswered = new Set<string>(),
+    idOf = (body: unknown) => {
+        try {
+            const parsed: unknown = typeof body === 'string' ? JSON.parse(body) : body;
 
-const idOf = (body: unknown) => {
-    try {
-        const parsed: unknown = typeof body === 'string' ? JSON.parse(body) : body;
+            return typeof parsed === 'object' && parsed !== null && 'id' in parsed && typeof parsed.id === 'string' ? parsed.id : '';
+        } catch {
+            return '';
+        }
+    },
+    strand = (ids: Iterable<string>) => {
+        for (const id of ids) {
+            toPage('reply', { error: { code: 4900, message: 'Nura Wallet stopped before answering. Try again.' }, id });
+        }
+    },
+    connect = () => {
+        // After an extension reload this context is dead and connecting through it throws.
+        if (chrome.runtime?.id === undefined) {
+            return;
+        }
 
-        return typeof parsed === 'object' && parsed !== null && 'id' in parsed && typeof parsed.id === 'string' ? parsed.id : '';
-    } catch {
-        return '';
-    }
-};
+        try {
+            const opened = chrome.runtime.connect({ name: providerChannel });
 
-const strand = (ids: Iterable<string>) => {
-    for (const id of ids) {
-        toPage('reply', { id, error: { code: 4900, message: 'Nura Wallet stopped before answering. Try again.' } });
-    }
-};
+            opened.onMessage.addListener((message: WorkerMessage) => {
+                if (message.kind === 'reply') {
+                    unanswered.delete(idOf(message.payload));
+                }
 
-const connect = () => {
-    // After an extension reload this context is dead and connecting through it throws.
-    if (chrome.runtime?.id === undefined) {
-        return undefined;
-    }
+                toPage(message.kind, message.payload);
+            });
 
-    try {
-        const opened = chrome.runtime.connect({ name: providerChannel });
+            opened.onDisconnect.addListener(() => {
+                port = undefined;
 
-        opened.onMessage.addListener((message: WorkerMessage) => {
-            if (message.kind === 'reply') {
-                unanswered.delete(idOf(message.payload));
-            }
+                strand(unanswered);
 
-            toPage(message.kind, message.payload);
-        });
+                unanswered.clear();
+            });
 
-        opened.onDisconnect.addListener(() => {
-            port = undefined;
-
-            strand(unanswered);
-
-            unanswered.clear();
-        });
-
-        return opened;
-    } catch {
-        return undefined;
-    }
-};
+            return opened;
+        } catch {
+            return undefined;
+        }
+    };
 
 window.addEventListener('message', (event) => {
     if (event.source !== window || !isPageMessage(event.data) || event.data.__nura !== 'request') {

@@ -13,29 +13,27 @@ import { unlockSession } from '../../core/session';
 import { setValue, setValueEncrypted } from '../../utility/storage';
 
 export default function IntroWallet({ onClose }: { onClose: () => void }) {
-    const navigate = useNavigate();
+    const navigate = useNavigate(),
+        [error, setError] = useState(''),
+        onCreateWallet = async (password: string) => {
+            const mnemonic = WalletManager.Generate();
 
-    const [error, setError] = useState('');
+            if (mnemonic === undefined) {
+                setError(T('Intro.CreateWallet.ErrorGenerate'));
 
-    const onCreateWallet = async (password: string) => {
-        const mnemonic = WalletManager.Generate();
+                return;
+            }
 
-        if (mnemonic === undefined) {
-            setError(T('Intro.CreateWallet.ErrorGenerate'));
+            const hash = await passwordHash(password);
 
-            return;
-        }
+            await setValueEncrypted('Wallet.Mnemonic', mnemonic, password);
 
-        const hash = await passwordHash(password);
+            await setValue('Wallet.Password', hash);
 
-        await setValueEncrypted('Wallet.Mnemonic', mnemonic, password);
+            unlockSession({ kind: 'mnemonic', secret: mnemonic });
 
-        await setValue('Wallet.Password', hash);
-
-        unlockSession({ kind: 'mnemonic', secret: mnemonic });
-
-        await navigate('/dashboard', { replace: true });
-    };
+            await navigate('/dashboard', { replace: true });
+        };
 
     return (
         <Sheet onClose={onClose}>

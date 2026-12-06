@@ -19,14 +19,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
+    outputs:
+      number: ${{ steps.check.outputs.number }}
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      # The version is written twice. Cargo.toml is the one the tag is held to and everything in the
-      # tree reads; tauri.conf.json repeats it because the Tauri CLI stamps an iOS build from its own
-      # config and from nowhere else, and with no version there every .ipa reported 1.0.0. A bump
-      # that reaches only one of them is stopped here.
+      # Cargo.toml holds the only version: the tag is held to it, and the iOS job hands it to the
+      # Tauri CLI, which stamps an .ipa from its config alone and would otherwise report 1.0.0.
       - name: Check the version against the tag
+        id: check
         env:
           TAGGED: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: |
@@ -39,15 +41,10 @@ jobs:
 
           echo "Cargo.toml declares $NUMBER."
 
-          CONFIG=$(jq -r '.version // empty' src-tauri/tauri.conf.json)
-
-          if [ "$CONFIG" != "$NUMBER" ]; then
-            echo "::error::src-tauri/tauri.conf.json declares ${CONFIG:-no version} but Cargo.toml declares $NUMBER, so the iOS build, which is stamped from the config alone, would report a version the rest of this release does not. Make the two match and retag."
-            exit 1
-          fi
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
 
           if [ "$TAGGED" = "true" ] && [ "$GITHUB_REF_NAME" != "v$NUMBER" ]; then
-            echo "::error::The tag is $GITHUB_REF_NAME but Cargo.toml declares $NUMBER, so this release would ship an app reporting a version the release is not. Bump Cargo.toml and tauri.conf.json and retag."
+            echo "::error::The tag is $GITHUB_REF_NAME but Cargo.toml declares $NUMBER, so this release would ship an app reporting a version the release is not. Bump Cargo.toml and retag."
             exit 1
           fi
 
@@ -290,7 +287,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: 17
@@ -406,6 +403,7 @@ jobs:
       IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
       IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
       IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+      VERSION_CONFIG: '{"version":"${{ needs.version.outputs.number }}"}'
 
     steps:
       - name: Require an Apple team for a tagged build
@@ -454,11 +452,11 @@ jobs:
       # gen/apple is not in the tree, the same way gen/android's generated half is not.
       - name: Restore generated iOS scaffolding
         if: steps.apple.outputs.ready == 'true'
-        run: npm run tauri ios init
+        run: npm run tauri ios init -- --config "$VERSION_CONFIG"
 
       - name: Build the IPA
         if: steps.apple.outputs.ready == 'true'
-        run: npm run tauri ios build
+        run: npm run tauri ios build -- --config "$VERSION_CONFIG"
 
       - name: Collect the IPA
         if: steps.apple.outputs.ready == 'true'

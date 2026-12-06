@@ -11,20 +11,10 @@
             "Maximize": "Büyüt",
             "Close": "Kapat"
         },
-        "Failure": {
-            "Title": "Nura Wallet başlatılamadı",
-            "Message": "Cüzdanınız hâlâ bu cihazda. Yeniden yüklemek genellikle sorunu çözer.",
-            "Reload": "Yeniden yükle",
-            "Home": "Baştan başla"
-        },
         "Close": "Kapat",
         "Field": {
             "ShowPassword": "Parolayı göster",
             "HidePassword": "Parolayı gizle"
-        },
-        "Missing": {
-            "Title": "Bu ekran mevcut değil",
-            "Message": "Hiçbir şey kaybolmadı. Cüzdanınız hâlâ bu cihazda."
         },
         "Cancel": "Vazgeç",
         "Remove": "Kaldır",
@@ -117,12 +107,6 @@
             "Browser": "Tarayıcı",
             "Search": "Ara",
             "Swap": "Takas"
-        },
-        "Mouse": {
-            "Title": "Cüzdan faresi",
-            "Opacity": "Opaklık",
-            "Full": "Tam ekran",
-            "Exit": "Tam ekrandan çık"
         },
         "Offline": {
             "Title": "İnternet bağlantısı yok",
@@ -276,6 +260,8 @@
         "Browser": {
             "Title": "Tarayıcı",
             "Placeholder": "Arayın veya adres girin",
+            "Start": "Gezinmeye başla",
+            "More": "Daha fazla",
             "TabEmpty": "Yeni sekme",
             "TabClose": "Sekmeyi kapat",
             "TabNew": "Yeni sekme",
@@ -287,16 +273,11 @@
             "FavoriteEdit": "Favoriyi düzenle",
             "FavoriteRemove": "Favoriyi kaldır",
             "FavoriteEmpty": "Kaydettiğiniz siteler burada listelenir.",
-            "Recent": "Geçmiş",
-            "RecentEmpty": "Açtığınız siteler burada listelenir.",
             "Settings": "Tarayıcı ayarları",
             "View": "Sayfa düzeni",
             "ViewMobile": "Mobil",
             "ViewDesktop": "Masaüstü",
             "ViewNote": "Masaüstü modu sitelerden tam düzeni ister. Açacağınız bir sonraki sayfada geçerli olur.",
-            "History": "Ziyaret edilen siteler",
-            "HistoryCount": "Bu cihazda %s tanesi tutuluyor",
-            "Clear": "Temizle",
             "Cache": "Önbelleğe alınan site simgeleri",
             "CacheSize": "%s simge, %s",
             "CacheClear": "Önbelleği temizle",

@@ -10,8 +10,8 @@ import { T } from '../../utility/language';
 import { passwordIssue } from '../../core/password';
 
 const issueMap = {
-    mismatch: 'ErrorMismatch',
-    length: 'ErrorLength'
+    length: 'ErrorLength',
+    mismatch: 'ErrorMismatch'
 } as const;
 
 export default function IntroCredentials({
@@ -31,43 +31,41 @@ export default function IntroCredentials({
     onError: (message: string) => void;
     onSubmit: (password: string) => Promise<void>;
 }) {
-    const [agree, setAgree] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [confirm, setConfirm] = useState('');
-    const [password, setPassword] = useState('');
+    const [agree, setAgree] = useState(false),
+        [loading, setLoading] = useState(false),
+        [confirm, setConfirm] = useState(''),
+        [password, setPassword] = useState(''),
+        onSend = async () => {
+            if (loading) {
+                return;
+            }
 
-    const onSend = async () => {
-        if (loading) {
-            return;
-        }
+            const issue = passwordIssue(password, confirm);
 
-        const issue = passwordIssue(password, confirm);
+            if (issue !== undefined) {
+                onError(T(`${prefix}.${issueMap[issue]}`));
 
-        if (issue !== undefined) {
-            onError(T(`${prefix}.${issueMap[issue]}`));
+                return;
+            }
 
-            return;
-        }
+            onError('');
 
-        onError('');
+            setLoading(true);
 
-        setLoading(true);
-
-        try {
-            await onSubmit(password);
-        } catch {
-            onError(T(`${prefix}.ErrorGenerate`));
-        } finally {
-            setLoading(false);
-        }
-    };
+            try {
+                await onSubmit(password);
+            } catch {
+                onError(T(`${prefix}.ErrorGenerate`));
+            } finally {
+                setLoading(false);
+            }
+        };
 
     return (
         <Vertical gap={2} px={inset ? 1 : undefined} shrink={shrink}>
             <PasswordField
                 label={T(`${prefix}.Password`)}
                 value={password}
-                autoComplete='new-password'
                 onValue={setPassword}
                 onEnter={() => {
                     void onSend();
@@ -77,7 +75,6 @@ export default function IntroCredentials({
             <PasswordField
                 label={T(`${prefix}.Confirm`)}
                 value={confirm}
-                autoComplete='new-password'
                 onValue={setConfirm}
                 onEnter={() => {
                     void onSend();

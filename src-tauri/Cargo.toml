@@ -1,6 +1,6 @@
 [package]
 name = "NuraWallet"
-version = "1.7.11"
+version = "1.8.0"
 edition = "2021"
 
 [lib]
@@ -48,11 +48,11 @@ security-framework = { version = "3.7", features = [ "OSX_10_15" ] }
 # Tauri stacks a window's webviews in one vertical box on Linux and takes no position for them, so
 # src/stage.rs lays the browser's tabs out itself. The version is the one Tauri is built against.
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk = "0.18"
+gtk = "0.19"
 
 # WebKitGTK keeps the camera from every page until it is switched on and answered for, which
 # src/camera.rs does for the wallet's own webview. Again the version Tauri is built against.
-webkit2gtk = "2.0"
+webkit2gtk = "3.1"
 
 [profile.release]
 lto = true

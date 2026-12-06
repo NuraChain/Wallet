@@ -11,20 +11,10 @@
             "Maximize": "Agrandir",
             "Close": "Fermer"
         },
-        "Failure": {
-            "Title": "Nura Wallet n'a pas pu démarrer",
-            "Message": "Votre portefeuille est toujours sur cet appareil. Recharger suffit généralement.",
-            "Reload": "Recharger",
-            "Home": "Recommencer"
-        },
         "Close": "Fermer",
         "Field": {
             "ShowPassword": "Afficher le mot de passe",
             "HidePassword": "Masquer le mot de passe"
-        },
-        "Missing": {
-            "Title": "Cet écran n'existe pas",
-            "Message": "Rien n'a été perdu. Votre portefeuille est toujours sur cet appareil."
         },
         "Cancel": "Annuler",
         "Remove": "Supprimer",
@@ -117,12 +107,6 @@
             "Browser": "Navigateur",
             "Search": "Rechercher",
             "Swap": "Échange"
-        },
-        "Mouse": {
-            "Title": "Souris du portefeuille",
-            "Opacity": "Opacité",
-            "Full": "Plein écran",
-            "Exit": "Quitter le plein écran"
         },
         "Offline": {
             "Title": "Aucune connexion internet",
@@ -276,6 +260,8 @@
         "Browser": {
             "Title": "Navigateur",
             "Placeholder": "Rechercher ou saisir une adresse",
+            "Start": "Commencer à naviguer",
+            "More": "Plus",
             "TabEmpty": "Nouvel onglet",
             "TabClose": "Fermer l'onglet",
             "TabNew": "Nouvel onglet",
@@ -287,16 +273,11 @@
             "FavoriteEdit": "Modifier le favori",
             "FavoriteRemove": "Retirer le favori",
             "FavoriteEmpty": "Les sites que vous gardez apparaîtront ici.",
-            "Recent": "Historique",
-            "RecentEmpty": "Les sites que vous ouvrez apparaîtront ici.",
             "Settings": "Paramètres du navigateur",
             "View": "Affichage de la page",
             "ViewMobile": "Mobile",
             "ViewDesktop": "Ordinateur",
             "ViewNote": "Le mode ordinateur demande aux sites leur affichage complet. Il s'applique à la prochaine page ouverte.",
-            "History": "Sites visités",
-            "HistoryCount": "%s conservés sur cet appareil",
-            "Clear": "Effacer",
             "Cache": "Icônes de sites en cache",
             "CacheSize": "%s icônes, %s",
             "CacheClear": "Vider le cache",

@@ -1,8 +1,6 @@
 import { RouterProvider } from 'react-router';
 import { createRoot } from 'react-dom/client';
 
-import ErrorBoundary from '../src/layout/boundary';
-
 import { initTheme } from '../src/utility/theme';
 import { initNetwork } from '../src/core/network';
 import { restoreSession, touchSession } from '../src/core/session';
@@ -13,19 +11,18 @@ import { keepOneSurface } from './platform.ts';
 import '../src/assets/style.css';
 
 const startup = async () => {
-    void preloadLanguageFlags();
+        void preloadLanguageFlags();
 
-    const results = await Promise.allSettled([restoreSession(), initTheme(), initLanguage(), initNetwork()]);
+        const results = await Promise.allSettled([restoreSession(), initTheme(), initLanguage(), initNetwork()]);
 
-    for (const result of results) {
-        if (result.status === 'rejected') {
-            // oxlint-disable-next-line no-console
-            console.error('[startup]', result.reason);
+        for (const result of results) {
+            if (result.status === 'rejected') {
+                // oxlint-disable-next-line no-console
+                console.error('[startup]', result.reason);
+            }
         }
-    }
-};
-
-const rootElement = document.querySelector('#root');
+    },
+    rootElement = document.querySelector('#root');
 
 if (rootElement) {
     await startup();
@@ -51,9 +48,5 @@ if (rootElement) {
     // Not hoisted: the router's first loader must run after restoreSession(), or it asks for the password again.
     const { router } = await import('../src/router');
 
-    createRoot(rootElement).render(
-        <ErrorBoundary>
-            <RouterProvider router={router} />
-        </ErrorBoundary>
-    );
+    createRoot(rootElement).render(<RouterProvider router={router} />);
 }

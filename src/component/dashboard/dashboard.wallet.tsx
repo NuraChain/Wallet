@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ChevronDown, ArrowDownLeft, ArrowUpRight, Gift, Settings, List, LayoutGrid, User, type LucideIcon } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChevronDown, Gift, LayoutGrid, List, Settings, User } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 import TokenIcon from '../../ui/token.icon';
 import CopyButton from '../../ui/copy';
@@ -82,90 +83,80 @@ export default function DashboardWallet({
     onTransaction: (hash: string) => void;
     onOverview: () => void;
 }) {
-    const [tab, setTab] = useState<TabKey>('token');
+    const [tab, setTab] = useState<TabKey>('token'),
+        hasRedeem = useHasRedeem(),
+        totalKnown = native.at > 0 && totalAt > 0,
+        headline = () => {
+            if (totalLoading || native.loading) {
+                return '…';
+            }
 
-    const hasRedeem = useHasRedeem();
+            if (totalKnown) {
+                return formatUsd(total);
+            }
 
-    const totalKnown = native.at > 0 && totalAt > 0;
+            return native.at > 0 ? `${trimAmount(native.formatted)} ${network.symbol}` : unknownAmount;
+        },
+        nativeAmount = () => {
+            if (native.loading) {
+                return '…';
+            }
 
-    const headline = () => {
-        if (totalLoading || native.loading) {
-            return '…';
-        }
+            return native.at > 0 ? trimAmount(native.formatted) : unknownAmount;
+        },
+        tabMap = [
+            { key: 'token', label: T('Dashboard.Tokens.Title') },
+            { key: 'nft', label: T('Dashboard.Wallet.Nft') },
+            { key: 'activity', label: T('Dashboard.Wallet.Activity') }
+        ] as const,
+        trailingMap: Record<TabKey, { icon: LucideIcon; onClick: () => void } | undefined> = {
+            activity: { icon: List, onClick: onOverview },
+            nft: undefined,
+            token: { icon: LayoutGrid, onClick: onTokens }
+        },
+        trailing = trailingMap[tab],
+        actionMap: { key: string; icon: LucideIcon; primary: boolean; onClick: () => void }[] = [
+            { icon: ArrowUpRight, key: 'Dashboard.Send.Title', onClick: onSend, primary: true },
+            { icon: ArrowDownLeft, key: 'Dashboard.Receive.Title', onClick: onReceive, primary: false },
+            { icon: Gift, key: 'Dashboard.Redeem.Title', onClick: onRedeem, primary: false }
+        ].filter((item) => item.key !== 'Dashboard.Redeem.Title' || hasRedeem),
+        rowPrice = (coinId: string) => {
+            const price = prices[coinId];
 
-        if (totalKnown) {
-            return formatUsd(total);
-        }
+            return price === undefined ? undefined : formatUsd(price);
+        },
+        rowValue = (coinId: string, formatted: string) => {
+            const price = prices[coinId];
 
-        return native.at > 0 ? `${trimAmount(native.formatted)} ${network.symbol}` : unknownAmount;
-    };
+            if (price === undefined) {
+                return;
+            }
 
-    const nativeAmount = () => {
-        if (native.loading) {
-            return '…';
-        }
-
-        return native.at > 0 ? trimAmount(native.formatted) : unknownAmount;
-    };
-
-    const tabMap = [
-        { key: 'token', label: T('Dashboard.Tokens.Title') },
-        { key: 'nft', label: T('Dashboard.Wallet.Nft') },
-        { key: 'activity', label: T('Dashboard.Wallet.Activity') }
-    ] as const;
-
-    const trailingMap: Record<TabKey, { icon: LucideIcon; onClick: () => void } | undefined> = {
-        token: { icon: LayoutGrid, onClick: onTokens },
-        nft: undefined,
-        activity: { icon: List, onClick: onOverview }
-    };
-
-    const trailing = trailingMap[tab];
-
-    const actionMap: { key: string; icon: LucideIcon; primary: boolean; onClick: () => void }[] = [
-        { key: 'Dashboard.Send.Title', icon: ArrowUpRight, primary: true, onClick: onSend },
-        { key: 'Dashboard.Receive.Title', icon: ArrowDownLeft, primary: false, onClick: onReceive },
-        { key: 'Dashboard.Redeem.Title', icon: Gift, primary: false, onClick: onRedeem }
-    ].filter((item) => item.key !== 'Dashboard.Redeem.Title' || hasRedeem);
-
-    const rowPrice = (coinId: string) => {
-        const price = prices[coinId];
-
-        return price === undefined ? undefined : formatUsd(price);
-    };
-
-    const rowValue = (coinId: string, formatted: string) => {
-        const price = prices[coinId];
-
-        if (price === undefined) {
-            return undefined;
-        }
-
-        return formatUsd(Number(formatted) * price);
-    };
+            return formatUsd(Number(formatted) * price);
+        };
 
     return (
         <Vertical mt={2} squeeze='y' grow gap={4}>
             <Horizontal align='center' gap={2}>
-                <Button variant='chip' size='selector' squeeze='x' grow onClick={onAccounts}>
-                    <IconBox tone='badge' size={7} glyph={emoji.length > 0 ? 'small' : undefined}>
-                        {emoji.length > 0 ? emoji : <User size={14} />}
+                <Button variant='chip' size='selectorLarge' squeeze='x' grow onClick={onAccounts}>
+                    <IconBox tone='badge' size={8} glyph={emoji.length > 0 ? 'medium' : undefined}>
+                        {emoji.length > 0 ? emoji : <User size={16} />}
                     </IconBox>
 
-                    <Text variant='captionStrong' squeeze='x' grow truncate align='start' weight='medium' text={name} />
+                    <Text variant='body' squeeze='x' grow truncate align='start' weight='medium' text={name} />
 
-                    <ChevronDown size={12} className='shrink-0 opacity-40' />
+                    <ChevronDown size={14} className='shrink-0 opacity-40' />
                 </Button>
 
-                <Button variant='chip' size='selector' squeeze='x' grow onClick={onNetwork}>
-                    <TokenIcon primary kind='network' src={getNativeLogo(network.chainId)} symbol={network.symbol} size={7} glyph='tiny' />
+                <Button variant='chip' size='selectorLarge' squeeze='x' grow onClick={onNetwork}>
+                    <TokenIcon primary kind='network' src={getNativeLogo(network.chainId)} symbol={network.symbol} size={8} glyph='tiny' />
 
-                    <Text variant='captionStrong' squeeze='x' grow truncate align='start' weight='medium' text={network.name} />
+                    <Text variant='body' squeeze='x' grow truncate align='start' weight='medium' text={network.name} />
 
-                    <ChevronDown size={12} className='shrink-0 opacity-40' />
+                    <ChevronDown size={14} className='shrink-0 opacity-40' />
                 </Button>
 
-                <Button variant='chip' size='iconChip' onClick={onSettings} shrink={false} icon={<Settings size={17} />} />
+                <Button variant='chip' size='iconChipLarge' onClick={onSettings} shrink={false} icon={<Settings size={20} />} />
             </Horizontal>
 
             <DashboardOffline error={native.error} at={native.at} />

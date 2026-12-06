@@ -11,8 +11,8 @@ export const accountFirst = 1;
 export const defaultAccountName = (index: number) => `${T('Dashboard.Account')} ${index + 1}`;
 
 const normalize = (parsed: unknown) => {
-    const accounts: Account[] = [];
-    const entries: unknown[] = Array.isArray(parsed) ? parsed : [];
+    const accounts: Account[] = [],
+        entries: unknown[] = Array.isArray(parsed) ? parsed : [];
 
     for (const entry of entries) {
         if (typeof entry !== 'object' || entry === null || !('index' in entry) || !('name' in entry)) {
@@ -58,9 +58,8 @@ export const loadAccounts = async () => {
         accounts = [{ index: 0, name: legacyName !== undefined && legacyName.length > 0 ? legacyName : defaultAccountName(0) }];
     }
 
-    const parsedActive = storedActive === undefined ? Number.NaN : Number(storedActive);
-
-    const active = accounts.some((item) => item.index === parsedActive) ? parsedActive : accounts[0].index;
+    const parsedActive = storedActive === undefined ? Number.NaN : Number(storedActive),
+        active = accounts.some((item) => item.index === parsedActive) ? parsedActive : accounts[0].index;
 
     return { accounts, active };
 };

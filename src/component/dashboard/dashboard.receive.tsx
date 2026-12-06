@@ -13,16 +13,15 @@ import type { Network } from '../../type/network';
 import { QrFrame } from '../../ui/media';
 
 export default function DashboardReceive({ address, network, onClose }: { address: string; network: Network; onClose: () => void }) {
-    const [qr, setQr] = useState('');
-
-    const [failed, setFailed] = useState(false);
+    const [qr, setQr] = useState(''),
+        [failed, setFailed] = useState(false);
 
     useEffect(() => {
         let active = true;
 
         const run = async () => {
             try {
-                const url = await QRCode.toDataURL(address, { margin: 1, width: 320, color: { dark: '#000000ff', light: '#ffffffff' } });
+                const url = await QRCode.toDataURL(address, { color: { dark: '#000000ff', light: '#ffffffff' }, margin: 1, width: 320 });
 
                 if (active) {
                     setQr(url);

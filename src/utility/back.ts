@@ -18,7 +18,7 @@ export const pushBack = (handler: () => boolean) => {
 export const runBack = () => {
     // An open dialog or popover takes it first, as Escape, so its own rule about whether it may close still holds.
     // Not bubbling: the browser's full-screen Escape listens on window, and back has its own say there.
-    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: false, cancelable: true });
+    const escape = new KeyboardEvent('keydown', { bubbles: false, cancelable: true, key: 'Escape' });
 
     if (!document.dispatchEvent(escape)) {
         return true;

@@ -3,13 +3,11 @@ import { httpRequest } from './request';
 import type { RedeemFailure, RedeemResult } from '../type/wallet';
 
 /** The shop that sells redeem codes; the info note links its domain here. */
-export const redeemShop = config.redeemShop;
+export const { redeemShop } = config;
 
-const endpoint = `${redeemShop}/api/redeem`;
-
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
-
-const failures: readonly RedeemFailure[] = ['validation', 'not-found', 'conflict', 'rate-limited'];
+const endpoint = `${redeemShop}/api/redeem`,
+    uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu,
+    failures: readonly RedeemFailure[] = ['validation', 'not-found', 'conflict', 'rate-limited'];
 
 export const isRedeemCode = (code: string) => uuidPattern.test(code.trim());
 
@@ -24,11 +22,11 @@ export const readRedeem = (ok: boolean, body: unknown): RedeemResult => {
             return { ok: false, reason: 'failed' };
         }
 
-        return { ok: true, amount: body.amount, wallet: body.wallet, notified: !('notified' in body) || body.notified !== false };
+        return { amount: body.amount, notified: !('notified' in body) || body.notified !== false, ok: true, wallet: body.wallet };
     }
 
-    const error = 'error' in body && typeof body.error === 'object' && body.error !== null ? body.error : {};
-    const reason = failures.find((failure) => 'code' in error && failure === error.code);
+    const error = 'error' in body && typeof body.error === 'object' && body.error !== null ? body.error : {},
+        reason = failures.find((failure) => 'code' in error && failure === error.code);
 
     return { ok: false, reason: reason ?? 'failed' };
 };
@@ -36,9 +34,9 @@ export const readRedeem = (ok: boolean, body: unknown): RedeemResult => {
 export const redeemCode = async (address: string, code: string): Promise<RedeemResult> => {
     try {
         const response = await httpRequest(endpoint, {
-            method: 'POST',
+            body: JSON.stringify({ code: code.trim(), wallet_address: address }),
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code: code.trim(), wallet_address: address })
+            method: 'POST'
         });
 
         return readRedeem(response.ok, await response.json());

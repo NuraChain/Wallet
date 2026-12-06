@@ -3,9 +3,7 @@ import { inkOn } from '../utility/color';
 import { getPlatform } from '../utility/platform';
 import { getValue, removeValue, setValue } from '../utility/storage';
 
-import { imageCache } from './image';
-import { clearSiteIcons } from './site.icon';
-import type { BrowserFavorite, BrowserState, BrowserTab, BrowserView, BrowserVisit, NativeTab, SiteDevice } from '../type/browser';
+import type { BrowserFavorite, BrowserState, BrowserTab, BrowserView, NativeTab, SiteDevice } from '../type/browser';
 
 export const atBrowserStart = (tab: BrowserTab) => tab.home || tab.index < 0;
 
@@ -19,16 +17,8 @@ export const watchLabel = (id: string) => `${watchPrefix}${id.replaceAll(/[^\w-]
 /** A page nobody can see: it may notify and read, and is refused anything the user would have to answer. */
 export const isWatchLabel = (label: string) => label.startsWith(watchPrefix);
 
-/** Not a page, so outside `nura-browser-*`. */
-export const mouseLabel = 'nura-mouse';
-
-/** The desktop mouse's menu: a webview of its own, under the mouse and over every page. */
-export const mouseMenuLabel = 'nura-mouse-menu';
-
 /** App Review took the preset sites, a swap among them, for the app offering an exchange (guideline 3.1.5(iii)), so an iPhone starts with none. */
 const defaultFavorites = (): BrowserFavorite[] => (getPlatform() === 'ios' ? [] : config.favorites);
-
-const historyLimit = 40;
 
 export const getSiteHost = (url: string) => {
     try {
@@ -46,44 +36,8 @@ export const getBrowserView = async (): Promise<BrowserView> => {
 
 export const setBrowserView = async (view: BrowserView) => setValue('Browser.View', view);
 
-export const getBrowserHistory = async (): Promise<BrowserVisit[]> => {
-    const stored = await getValue('Browser.History');
-
-    if (stored === undefined) {
-        return [];
-    }
-
-    try {
-        // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const parsed = JSON.parse(stored) as BrowserVisit[];
-
-        if (!Array.isArray(parsed)) {
-            return [];
-        }
-
-        return parsed.filter((item) => typeof item?.url === 'string' && item.url.length > 0 && typeof item.time === 'number');
-    } catch {
-        return [];
-    }
-};
-
-export const addBrowserVisit = async (url: string): Promise<BrowserVisit[]> => {
-    const current = await getBrowserHistory();
-
-    const next = [{ url, time: Date.now() }, ...current.filter((item) => item.url !== url)].slice(0, historyLimit);
-
-    await setValue('Browser.History', JSON.stringify(next));
-
-    return next;
-};
-
-export const clearBrowserHistory = async () => {
-    await removeValue('Browser.History');
-
-    clearSiteIcons();
-
-    await imageCache.clearKind('unknown');
-};
+// The browser no longer keeps the sites it visits; this drops the list an earlier version kept on the device.
+export const forgetBrowserHistory = async () => removeValue('Browser.History');
 
 export const getBrowserFavorites = async (): Promise<BrowserFavorite[]> => {
     const stored = await getValue('Browser.Favorites');
@@ -122,9 +76,8 @@ export const getSiteDevices = async (origin: string): Promise<SiteDevice[]> => {
         return [];
     }
 
-    const held = (await getBrowserFavorites().catch(() => [])).filter((item) => originOf(item.url) === origin);
-
-    const devices: SiteDevice[] = [];
+    const held = (await getBrowserFavorites().catch(() => [])).filter((item) => originOf(item.url) === origin),
+        devices: SiteDevice[] = [];
 
     if (held.some((item) => item.microphone === true)) {
         devices.push('microphone');
@@ -175,19 +128,10 @@ interface BrowserBridge {
 
     clearData?: () => void;
 
-    showMouse?: (opacity: number) => void;
-    hideMouse?: () => void;
-    setMouseOpacity?: (opacity: number) => void;
-    setMouseIcon?: (icon: string) => void;
-
-    /** Lays the menu round the mouse, over every page: JSON of `{ items, colors }`. A pick comes back through `__nuraMouse('pick', key)`. */
-    showMouseMenu?: (menu: string) => void;
-    hideMouseMenu?: () => void;
-
     /** The ink the system draws its status bar in: `dark`, `light`, or empty for its own choice. */
     setBarInk?: (ink: string) => void;
 
-    /** iOS only, answered through `__nuraExportDone(ticket, outcome)`: a picture into Photos, text through the Files save sheet. */
+    /** IOS only, answered through `__nuraExportDone(ticket, outcome)`: a picture into Photos, text through the Files save sheet. */
     saveImage?: (ticket: string, base64Png: string) => void;
     saveText?: (ticket: string, text: string, name: string) => void;
 }
@@ -217,15 +161,10 @@ export const closeBrowserLayers = () => {
 
     const run = async () => {
         try {
-            const { getAllWebviews } = await import('@tauri-apps/api/webview');
+            const { getAllWebviews } = await import('@tauri-apps/api/webview'),
+                views = await getAllWebviews();
 
-            const views = await getAllWebviews();
-
-            await Promise.all(
-                views
-                    .filter((view) => view.label.startsWith('nura-browser-') || view.label === mouseLabel || view.label === mouseMenuLabel)
-                    .map(async (view) => view.close())
-            );
+            await Promise.all(views.filter((view) => view.label.startsWith('nura-browser-')).map(async (view) => view.close()));
         } catch {
             // Outside Tauri there is nothing to close.
         }
@@ -274,95 +213,92 @@ export const getNativeTab = (id: string): NativeTab | undefined => {
         forwardTab !== undefined
     ) {
         return {
-            open: (url, visible, x, y, width, height) => {
-                openTab.call(bridge, id, url, visible, x, y, width, height);
-            },
-            setBounds: (x, y, width, height) => {
-                boundsTab.call(bridge, id, x, y, width, height);
+            back: () => {
+                backTab.call(bridge, id);
             },
             close: () => {
                 closeTab.call(bridge, id);
             },
-            setVisible: (visible) => {
-                visibleTab.call(bridge, id, visible);
+            forward: () => {
+                forwardTab.call(bridge, id);
+            },
+            hides: true,
+            open: (url, visible, x, y, width, height) => {
+                openTab.call(bridge, id, url, visible, x, y, width, height);
             },
             reload: () => {
                 reloadTab.call(bridge, id);
             },
-            back: () => {
-                backTab.call(bridge, id);
+            setBounds: (x, y, width, height) => {
+                boundsTab.call(bridge, id, x, y, width, height);
             },
-            forward: () => {
-                forwardTab.call(bridge, id);
-            },
-            hides: true
+            setVisible: (visible) => {
+                visibleTab.call(bridge, id, visible);
+            }
         };
     }
 
     const { setVisible } = bridge;
 
     return {
-        open: (url, visible, x, y, width, height) => {
-            bridge.open(url, x, y, width, height);
-        },
-        setBounds: (x, y, width, height) => {
-            bridge.setBounds(x, y, width, height);
+        back: () => {
+            bridge.back();
         },
         close: () => {
             bridge.close();
         },
-        setVisible: (visible) => {
-            setVisible?.call(bridge, visible);
+        forward: () => {
+            bridge.forward();
+        },
+        hides: setVisible !== undefined,
+        open: (url, visible, x, y, width, height) => {
+            bridge.open(url, x, y, width, height);
         },
         reload: () => {
             bridge.reload();
         },
-        back: () => {
-            bridge.back();
+        setBounds: (x, y, width, height) => {
+            bridge.setBounds(x, y, width, height);
         },
-        forward: () => {
-            bridge.forward();
-        },
-        hides: setVisible !== undefined
+        setVisible: (visible) => {
+            setVisible?.call(bridge, visible);
+        }
     };
 };
 
 /* A page's colour is kept until it sends another, and worn only while its page is in view. */
 const themes = new Map<string, string>();
 
-let shownPage = '';
-let tint = '';
+let shownPage = '',
+    tint = '',
+    tintAt = 0,
+    tintTimer: ReturnType<typeof setTimeout> | undefined;
 
-let tintAt = 0;
-let tintTimer: ReturnType<typeof setTimeout> | undefined;
+const tintListeners = new Set<() => void>(),
+    /* Throttles colour changes so a page that changes every frame cannot flash the header. */
+    tintGap = 300,
+    wear = () => {
+        if (tintTimer !== undefined) {
+            clearTimeout(tintTimer);
 
-const tintListeners = new Set<() => void>();
+            tintTimer = undefined;
+        }
 
-/* Throttles colour changes so a page that changes every frame cannot flash the header. */
-const tintGap = 300;
+        const next = themes.get(shownPage) ?? '';
 
-const wear = () => {
-    if (tintTimer !== undefined) {
-        clearTimeout(tintTimer);
+        if (next === tint) {
+            return;
+        }
 
-        tintTimer = undefined;
-    }
+        tint = next;
+        tintAt = Date.now();
 
-    const next = themes.get(shownPage) ?? '';
+        window.__nuraBrowser?.setBarInk?.(next.length > 0 ? inkOn(next) : '');
 
-    if (next === tint) {
-        return;
-    }
-
-    tint = next;
-    tintAt = Date.now();
-
-    window.__nuraBrowser?.setBarInk?.(next.length > 0 ? inkOn(next) : '');
-
-    for (const listener of tintListeners) {
-        listener();
-    }
-};
+        for (const listener of tintListeners) {
+            listener();
+        }
+    };
 
 export const setSiteTheme = (label: string, color: string) => {
     if (color.length > 0) {

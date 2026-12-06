@@ -1,4 +1,4 @@
-import { Monitor, Smartphone, Trash } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Monitor, Smartphone, Trash } from 'lucide-react';
 
 import Text from '../../ui/text';
 import Button from '../../ui/button';
@@ -11,50 +11,62 @@ import { Horizontal } from '../../ui/stack';
 import type { BrowserView } from '../../type/browser';
 
 const viewMap: { view: BrowserView; label: string; icon: typeof Monitor }[] = [
-    { view: 'mobile', label: 'Dashboard.Browser.ViewMobile', icon: Smartphone },
-    { view: 'desktop', label: 'Dashboard.Browser.ViewDesktop', icon: Monitor }
-];
+        { icon: Smartphone, label: 'Dashboard.Browser.ViewMobile', view: 'mobile' },
+        { icon: Monitor, label: 'Dashboard.Browser.ViewDesktop', view: 'desktop' }
+    ],
+    readableSize = (bytes: number) => {
+        if (bytes < 1024) {
+            return `${bytes} B`;
+        }
 
-const readableSize = (bytes: number) => {
-    if (bytes < 1024) {
-        return `${bytes} B`;
-    }
+        if (bytes < 1024 * 1024) {
+            return `${Math.round(bytes / 1024)} KB`;
+        }
 
-    if (bytes < 1024 * 1024) {
-        return `${Math.round(bytes / 1024)} KB`;
-    }
-
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
 
 export default function DashboardBrowserSettings({
     view,
-    visits,
     icons,
     blocked,
     iconBytes,
     connections,
     onView,
-    onClear,
     onClearCache,
     onDisconnect,
+    page,
     onClose
 }: {
     view: BrowserView;
-    visits: number;
     icons: number;
     blocked: number;
     iconBytes: number;
     connections: number;
     onView: (view: BrowserView) => void;
-    onClear: () => void;
     onClearCache: () => void;
     onDisconnect: () => void;
+    /** The page's own steps, which the bar has no room for. */
+    page: { canBack: boolean; canForward: boolean; onBack: () => void; onForward: () => void };
     onClose: () => void;
 }) {
     return (
         <Modal scroll onClose={onClose}>
             <ModalHeader title={T('Dashboard.Browser.Settings')} onClose={onClose} />
+
+            <Horizontal gap={2} even>
+                <Button variant='muted' size='action' disabled={!page.canBack} onClick={page.onBack}>
+                    <ArrowLeft size={16} className='shrink-0 rtl:rotate-180' />
+
+                    {T('Dashboard.Browser.Back')}
+                </Button>
+
+                <Button variant='muted' size='action' disabled={!page.canForward} onClick={page.onForward}>
+                    <ArrowRight size={16} className='shrink-0 rtl:rotate-180' />
+
+                    {T('Dashboard.Browser.Forward')}
+                </Button>
+            </Horizontal>
 
             <SectionHeader title={T('Dashboard.Browser.View')} />
 
@@ -90,18 +102,6 @@ export default function DashboardBrowserSettings({
                     <Trash size={16} className='shrink-0' />
 
                     {T('Dashboard.Browser.ConnectedClear')}
-                </Button>
-            </Horizontal>
-
-            <SectionHeader title={T('Dashboard.Browser.History')} />
-
-            <Text variant='body' text={T('Dashboard.Browser.HistoryCount', String(visits))} />
-
-            <Horizontal gap={2} even>
-                <Button dim variant='danger' size='action' disabled={visits === 0} onClick={onClear}>
-                    <Trash size={16} className='shrink-0' />
-
-                    {T('Dashboard.Browser.Clear')}
                 </Button>
             </Horizontal>
 

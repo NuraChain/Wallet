@@ -8,116 +8,108 @@ import { cn } from '../utility/cn';
 export type ScanFailure = 'denied' | 'missing' | 'unavailable';
 
 // Frames are decoded on the main thread, so they are cut down and spaced out.
-const frameSide = 480;
-const frameGap = 150;
+const frameGap = 150,
+    frameSide = 480,
+    cornerMap = [
+        'top-0 inset-s-0 rounded-ss-surface border-t-3 border-s-3',
+        'top-0 inset-e-0 rounded-se-surface border-t-3 border-e-3',
+        'bottom-0 inset-s-0 rounded-es-surface border-b-3 border-s-3',
+        'bottom-0 inset-e-0 rounded-ee-surface border-b-3 border-e-3'
+    ] as const,
+    reasonOf = (cause: unknown): ScanFailure => {
+        const name = cause instanceof Error ? cause.name : '';
 
-const cornerMap = [
-    'top-0 inset-s-0 rounded-ss-surface border-t-3 border-s-3',
-    'top-0 inset-e-0 rounded-se-surface border-t-3 border-e-3',
-    'bottom-0 inset-s-0 rounded-es-surface border-b-3 border-s-3',
-    'bottom-0 inset-e-0 rounded-ee-surface border-b-3 border-e-3'
-] as const;
+        if (name === 'NotAllowedError' || name === 'SecurityError') {
+            return 'denied';
+        }
 
-const reasonOf = (cause: unknown): ScanFailure => {
-    const name = cause instanceof Error ? cause.name : '';
-
-    if (name === 'NotAllowedError' || name === 'SecurityError') {
-        return 'denied';
-    }
-
-    return name === 'NotFoundError' || name === 'OverconstrainedError' ? 'missing' : 'unavailable';
-};
+        return name === 'NotFoundError' || name === 'OverconstrainedError' ? 'missing' : 'unavailable';
+    };
 
 /** Releases the stream on unmount: one left open keeps the camera light on behind a closed dialog. */
 export default function Scanner({ onScan, onFailure }: { onScan: (text: string) => void; onFailure: (reason: ScanFailure) => void }) {
-    const videoRef = useRef<HTMLVideoElement>(null);
-
-    const [state, setState] = useState<'starting' | 'live' | 'failed'>('starting');
-
-    const report = useEffectEvent(onScan);
-    const refuse = useEffectEvent(onFailure);
+    const videoRef = useRef<HTMLVideoElement>(null),
+        [state, setState] = useState<'starting' | 'live' | 'failed'>('starting'),
+        report = useEffectEvent(onScan),
+        refuse = useEffectEvent(onFailure);
 
     useEffect(() => {
         const video = videoRef.current;
 
         if (video === null) {
-            return undefined;
+            return;
         }
 
-        let active = true;
-        let seen = '';
-
-        let stream: MediaStream | undefined;
-        let timer: ReturnType<typeof setTimeout> | undefined;
+        let active = true,
+            seen = '',
+            stream: MediaStream | undefined,
+            timer: ReturnType<typeof setTimeout> | undefined;
 
         const release = (held: MediaStream | undefined) => {
-            for (const track of held?.getTracks() ?? []) {
-                track.stop();
-            }
-        };
+                for (const track of held?.getTracks() ?? []) {
+                    track.stop();
+                }
+            },
+            fail = (cause: unknown) => {
+                release(stream);
 
-        const fail = (cause: unknown) => {
-            release(stream);
+                if (active) {
+                    setState('failed');
 
-            if (active) {
-                setState('failed');
+                    refuse(reasonOf(cause));
+                }
+            },
+            run = async () => {
+                const opened = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } });
 
-                refuse(reasonOf(cause));
-            }
-        };
+                if (!active) {
+                    release(opened);
 
-        const run = async () => {
-            const opened = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } });
-
-            if (!active) {
-                release(opened);
-
-                return;
-            }
-
-            stream = opened;
-            video.srcObject = opened;
-
-            const [{ default: read }] = await Promise.all([import('jsqr'), video.play()]);
-
-            if (!active) {
-                return;
-            }
-
-            setState('live');
-
-            const canvas = document.createElement('canvas');
-            const context = canvas.getContext('2d', { willReadFrequently: true });
-
-            const tick = () => {
-                timer = setTimeout(tick, frameGap);
-
-                const side = Math.min(video.videoWidth, video.videoHeight);
-
-                if (context === null || side === 0 || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
                     return;
                 }
 
-                const size = Math.min(side, frameSide);
+                stream = opened;
+                video.srcObject = opened;
 
-                if (canvas.width !== size) {
-                    canvas.width = size;
-                    canvas.height = size;
+                const [{ default: read }] = await Promise.all([import('jsqr'), video.play()]);
+
+                if (!active) {
+                    return;
                 }
 
-                context.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, size, size);
+                setState('live');
 
-                const code = read(context.getImageData(0, 0, size, size).data, size, size, { inversionAttempts: 'dontInvert' });
+                const canvas = document.createElement('canvas'),
+                    context = canvas.getContext('2d', { willReadFrequently: true }),
+                    tick = () => {
+                        timer = setTimeout(tick, frameGap);
 
-                if (code !== null && code.data.length > 0 && code.data !== seen) {
-                    seen = code.data;
+                        const side = Math.min(video.videoWidth, video.videoHeight);
 
-                    report(code.data);
-                }
+                        if (context === null || side === 0 || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+                            return;
+                        }
+
+                        const size = Math.min(side, frameSide);
+
+                        if (canvas.width !== size) {
+                            canvas.width = size;
+                            canvas.height = size;
+                        }
+
+                        context.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, size, size);
+
+                        const code = read(context.getImageData(0, 0, size, size).data, size, size, { inversionAttempts: 'dontInvert' });
+
+                        if (code !== null && code.data.length > 0 && code.data !== seen) {
+                            seen = code.data;
+
+                            report(code.data);
+                        }
+                    };
+
+                tick();
             };
-
-            tick();
-        };
 
         run().catch(fail);
 

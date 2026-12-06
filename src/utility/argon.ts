@@ -1,4 +1,5 @@
-import { argon2id as compute, type IArgon2Options } from 'hash-wasm';
+import { argon2id as compute } from 'hash-wasm';
+import type { IArgon2Options } from 'hash-wasm';
 
 import type { ArgonReply } from '../type/argon';
 
@@ -12,17 +13,15 @@ const away = async (options: IArgon2Options) =>
     new Promise<string | Uint8Array>((resolve, reject) => {
         // Without `./` Vite tries the name as a package first.
         // oxlint-disable-next-line unicorn/relative-url-style
-        const worker = new Worker(new URL('./argon.worker.ts', import.meta.url), { type: 'module' });
+        const worker = new Worker(new URL('./argon.worker.ts', import.meta.url), { type: 'module' }),
+            fail = () => {
+                clearTimeout(silent);
 
-        const fail = () => {
-            clearTimeout(silent);
+                worker.terminate();
 
-            worker.terminate();
-
-            reject(new Error('argon worker'));
-        };
-
-        const silent = setTimeout(fail, startLimit);
+                reject(new Error('argon worker'));
+            },
+            silent = setTimeout(fail, startLimit);
 
         worker.addEventListener('message', (event: MessageEvent<ArgonReply>) => {
             const reply = event.data;
@@ -55,7 +54,7 @@ const away = async (options: IArgon2Options) =>
     });
 
 /**
- * hash-wasm's `argon2id`, off the page's thread so the unlock spinner keeps drawing.
+ * Hash-wasm's `argon2id`, off the page's thread so the unlock spinner keeps drawing.
  * Runs here instead when no worker starts or it fails: a wallet that opens slowly beats one that does not open.
  */
 export const argon2id = async <T extends IArgon2Options>(options: T): ReturnType<typeof compute<T>> => {

@@ -16,11 +16,9 @@ import type { StorageKey } from '../src/type/storage';
 
 // Register every listener synchronously: one attached after an await misses the event that woke the worker.
 
-const lockAlarm = 'nura:lock';
-
-const windowKey = 'ApprovalWindow';
-
-const windowMenu = 'nura:window';
+const lockAlarm = 'nura:lock',
+    windowKey = 'ApprovalWindow',
+    windowMenu = 'nura:window';
 
 // At module scope, not in onInstalled: the setting lasts only for this worker start.
 dockOnActionClick();
@@ -34,40 +32,38 @@ chrome.contextMenus?.onClicked.addListener((info) => {
 
 // Keeps content scripts from reading the decrypted seed; already the default, stated explicitly.
 const holdTheSessionClosed = () => {
-    try {
-        void chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
-    } catch {
-        // Firefox and Safari lack it; trusted-only is their only level.
-    }
-};
+        try {
+            void chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+        } catch {
+            // Firefox and Safari lack it; trusted-only is their only level.
+        }
+    },
+    // After eviction the router forgets the account, and eth_accounts would tell every site it was disconnected.
+    adopt = async () => {
+        await Promise.all([initNetwork(), loadConnections()]);
 
-// After eviction the router forgets the account, and eth_accounts would tell every site it was disconnected.
-const adopt = async () => {
-    await Promise.all([initNetwork(), loadConnections()]);
+        const vault = getVault();
 
-    const vault = getVault();
+        if (vault === undefined) {
+            setDappAccount('', 0);
+        } else {
+            const { active } = await loadAccounts();
 
-    if (vault === undefined) {
-        setDappAccount('', 0);
-    } else {
-        const { active } = await loadAccounts();
+            setDappAccount(vaultAddress(vault, active), active);
+        }
 
-        setDappAccount(vaultAddress(vault, active), active);
-    }
+        syncDappState();
+    },
+    bootstrap = async () => {
+        holdTheSessionClosed();
 
-    syncDappState();
-};
+        // A stored queue belongs to promises a previous worker held; nothing can answer it now.
+        platform.approval.publish([]);
 
-const bootstrap = async () => {
-    holdTheSessionClosed();
+        await restoreSession();
 
-    // A stored queue belongs to promises a previous worker held; nothing can answer it now.
-    platform.approval.publish([]);
-
-    await restoreSession();
-
-    await adopt();
-};
+        await adopt();
+    };
 
 let ready: Promise<void> | undefined;
 
@@ -80,11 +76,10 @@ startDappBridge(async (envelope) => {
 });
 
 // Windows change these in their own module copies; storage is all they share with the worker.
-const shared = new Set<string>(['App.Network', 'App.Networks', 'Wallet.Accounts', 'Wallet.Active', 'Browser.Connections'] satisfies StorageKey[]);
-
-const readBack = () => {
-    void boot().then(adopt);
-};
+const shared = new Set<string>(['App.Network', 'App.Networks', 'Wallet.Accounts', 'Wallet.Active', 'Browser.Connections'] satisfies StorageKey[]),
+    readBack = () => {
+        void boot().then(adopt);
+    };
 
 chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && Object.keys(changes).some((key) => shared.has(key))) {
@@ -93,22 +88,21 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 // Not sender.tab: a docked panel reports a tab just as a content script does.
-const fromWallet = (sender: chrome.runtime.MessageSender) => sender.url?.startsWith(chrome.runtime.getURL('')) === true;
+const fromWallet = (sender: chrome.runtime.MessageSender) => sender.url?.startsWith(chrome.runtime.getURL('')) === true,
+    // Only the shape is checked here; whether the numbers are sane is decided where the transaction is sent.
+    gasOf = (value: unknown): DappGas | undefined => {
+        if (typeof value !== 'object' || value === null || !('limit' in value) || !('price' in value)) {
+            return undefined;
+        }
 
-// Only the shape is checked here; whether the numbers are sane is decided where the transaction is sent.
-const gasOf = (value: unknown): DappGas | undefined => {
-    if (typeof value !== 'object' || value === null || !('limit' in value) || !('price' in value)) {
-        return undefined;
-    }
+        if (typeof value.limit !== 'string' || typeof value.price !== 'string') {
+            return undefined;
+        }
 
-    if (typeof value.limit !== 'string' || typeof value.price !== 'string') {
-        return undefined;
-    }
+        const priority = 'priority' in value && typeof value.priority === 'string' ? value.priority : undefined;
 
-    const priority = 'priority' in value && typeof value.priority === 'string' ? value.priority : undefined;
-
-    return { limit: value.limit, price: value.price, priority };
-};
+        return { limit: value.limit, price: value.price, priority };
+    };
 
 chrome.runtime.onMessage.addListener((message: { kind?: string; id?: string; approved?: boolean; gas?: unknown }, sender) => {
     if (sender.id !== chrome.runtime.id) {
@@ -165,7 +159,7 @@ chrome.runtime.onInstalled.addListener(() => {
 
     // Menus outlive an update, and creating one twice is an error.
     void chrome.contextMenus?.removeAll().then(() => {
-        chrome.contextMenus.create({ id: windowMenu, title: 'Open in window', contexts: ['action'] });
+        chrome.contextMenus.create({ contexts: ['action'], id: windowMenu, title: 'Open in window' });
     });
 
     void boot();

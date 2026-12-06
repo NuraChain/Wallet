@@ -1,31 +1,27 @@
 type CacheArea = 'local' | 'session';
 
-const shim = new Map<string, string>();
+const shim = new Map<string, string>(),
+    broken = new Set<CacheArea>(),
+    backend = (area: CacheArea): Storage | undefined => {
+        if (broken.has(area)) {
+            return undefined;
+        }
 
-const broken = new Set<CacheArea>();
+        try {
+            const store = area === 'local' ? localStorage : sessionStorage,
+                probe = '__cache_probe__';
 
-const backend = (area: CacheArea): Storage | undefined => {
-    if (broken.has(area)) {
-        return undefined;
-    }
+            store.setItem(probe, '1');
+            store.removeItem(probe);
 
-    try {
-        const store = area === 'local' ? localStorage : sessionStorage;
+            return store;
+        } catch {
+            broken.add(area);
 
-        const probe = '__cache_probe__';
-
-        store.setItem(probe, '1');
-        store.removeItem(probe);
-
-        return store;
-    } catch {
-        broken.add(area);
-
-        return undefined;
-    }
-};
-
-const dirty = new Map<CacheArea, Map<string, string>>();
+            return undefined;
+        }
+    },
+    dirty = new Map<CacheArea, Map<string, string>>();
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 

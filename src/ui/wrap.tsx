@@ -1,7 +1,8 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 import { cn } from '../utility/cn';
-import { placement, splitPlacement, type Placement } from './place';
+import { placement, splitPlacement } from './place';
+import type { Placement } from './place';
 
 export function Block(
     props: {
@@ -13,9 +14,8 @@ export function Block(
     } & Placement &
         Omit<ComponentPropsWithRef<'div'>, 'className' | 'children'>
 ) {
-    const [place, { relative = false, fill = false, clip = false, height, children, ...rest }] = splitPlacement(props);
-
-    const classes = cn(relative && 'relative', fill && 'size-full', clip && 'overflow-hidden', height === 4 && 'h-4', placement(place));
+    const [place, { relative = false, fill = false, clip = false, height, children, ...rest }] = splitPlacement(props),
+        classes = cn(relative && 'relative', fill && 'size-full', clip && 'overflow-hidden', height === 4 && 'h-4', placement(place));
 
     return (
         <div className={classes.length > 0 ? classes : undefined} {...rest}>
@@ -31,7 +31,7 @@ export function Rail() {
 const gridMap = {
     emoji: 'grid grid-cols-5 gap-1',
     favorites: 'grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4',
-    recent: 'grid grid-cols-2 gap-2 lg:grid-cols-4'
+    tiles: 'grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-6'
 } as const;
 
 export function Grid({ look, children }: { look: keyof typeof gridMap; children: ReactNode }) {

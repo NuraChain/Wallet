@@ -1,4 +1,5 @@
-import { runnerImport, type Plugin } from 'vite';
+import { runnerImport } from 'vite';
+import type { Plugin } from 'vite';
 
 import type { DappIdentity } from '../src/type/dapp.ts';
 
@@ -11,13 +12,9 @@ interface DappScriptModule {
 
 // MV3 and most dApp CSPs forbid eval, so dappScript()'s string becomes a bundled file at build time.
 export const inpageModule = (input: { icon: string; chainId: number }): Plugin => ({
-    name: 'nura:inpage',
-
-    resolveId: (source) => (source === specifier ? `\0${specifier}` : undefined),
-
     load: async (source) => {
         if (source !== `\0${specifier}`) {
-            return undefined;
+            return;
         }
 
         const imported = await runnerImport<DappScriptModule>('./src/core/dapp.script.ts', {
@@ -25,5 +22,9 @@ export const inpageModule = (input: { icon: string; chainId: number }): Plugin =
         });
 
         return imported.module.dappScript(imported.module.dappIdentity(input.chainId, 'extension'));
-    }
+    },
+
+    name: 'nura:inpage',
+
+    resolveId: (source) => (source === specifier ? `\0${specifier}` : undefined)
 });

@@ -3,19 +3,17 @@ import { cacheLog, clearUnder, prune, readRaw, writeRaw } from './cache.store';
 import type { Token, TokenBalance } from '../type/token';
 
 const tokenCacheConfig = {
-    balances: 30 * 1000,
+        balances: 30 * 1000,
 
-    discovery: 10 * 60 * 1000,
+        discovery: 10 * 60 * 1000,
 
-    entries: 32
-};
-
-const balancePrefix = 'token-cache/v1/balances/';
-const nativePrefix = 'token-cache/v1/native/';
-const sweepPrefix = 'token-cache/v1/sweep/';
-
-const lastBalancePrefix = 'token-cache/v1/last-balances/';
-const lastNativePrefix = 'token-cache/v1/last-native/';
+        entries: 32
+    },
+    balancePrefix = 'token-cache/v1/balances/',
+    lastBalancePrefix = 'token-cache/v1/last-balances/',
+    lastNativePrefix = 'token-cache/v1/last-native/',
+    nativePrefix = 'token-cache/v1/native/',
+    sweepPrefix = 'token-cache/v1/sweep/';
 
 interface StoredBalance {
     address: string;
@@ -51,54 +49,52 @@ export const balanceKey = (address: string, networkId: string, tokens: Token[]) 
         .join(',')}`;
 
 const parseBalances = (raw: string | undefined, tokens: Token[]) => {
-    if (raw === undefined) {
-        return undefined;
-    }
-
-    try {
-        // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const parsed = JSON.parse(raw) as StoredBalances;
-
-        if (!Array.isArray(parsed.tokens) || typeof parsed.written !== 'number') {
-            return undefined;
+        if (raw === undefined) {
+            return;
         }
 
-        const byAddress = new Map(tokens.map((item) => [item.address.toLowerCase(), item]));
+        try {
+            // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+            const parsed = JSON.parse(raw) as StoredBalances;
 
-        const restored = parsed.tokens.flatMap((item): TokenBalance[] => {
-            const token = typeof item.address === 'string' ? byAddress.get(item.address.toLowerCase()) : undefined;
-
-            if (token === undefined || typeof item.value !== 'string' || !/^\d+$/u.test(item.value)) {
-                return [];
+            if (!Array.isArray(parsed.tokens) || typeof parsed.written !== 'number') {
+                return;
             }
 
-            return [{ token, value: BigInt(item.value), formatted: typeof item.formatted === 'string' ? item.formatted : '0' }];
-        });
+            const byAddress = new Map(tokens.map((item) => [item.address.toLowerCase(), item])),
+                restored = parsed.tokens.flatMap((item): TokenBalance[] => {
+                    const token = typeof item.address === 'string' ? byAddress.get(item.address.toLowerCase()) : undefined;
 
-        return { tokens: restored, written: parsed.written };
-    } catch {
-        return undefined;
-    }
-};
+                    if (token === undefined || typeof item.value !== 'string' || !/^\d+$/u.test(item.value)) {
+                        return [];
+                    }
 
-const parseNative = (raw: string | undefined) => {
-    if (raw === undefined) {
-        return undefined;
-    }
+                    return [{ formatted: typeof item.formatted === 'string' ? item.formatted : '0', token, value: BigInt(item.value) }];
+                });
 
-    try {
-        // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const parsed = JSON.parse(raw) as StoredNative;
-
-        if (typeof parsed.value !== 'string' || !/^\d+$/u.test(parsed.value) || typeof parsed.written !== 'number') {
+            return { tokens: restored, written: parsed.written };
+        } catch {
             return undefined;
         }
+    },
+    parseNative = (raw: string | undefined) => {
+        if (raw === undefined) {
+            return;
+        }
 
-        return { value: BigInt(parsed.value), written: parsed.written };
-    } catch {
-        return undefined;
-    }
-};
+        try {
+            // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+            const parsed = JSON.parse(raw) as StoredNative;
+
+            if (typeof parsed.value !== 'string' || !/^\d+$/u.test(parsed.value) || typeof parsed.written !== 'number') {
+                return;
+            }
+
+            return { value: BigInt(parsed.value), written: parsed.written };
+        } catch {
+            return undefined;
+        }
+    };
 
 export const readBalances = (key: string, tokens: Token[]) => {
     const entry = parseBalances(readRaw('session', balancePrefix + key), tokens);
@@ -106,7 +102,7 @@ export const readBalances = (key: string, tokens: Token[]) => {
     if (entry === undefined) {
         cacheLog('miss', key);
 
-        return undefined;
+        return;
     }
 
     const fresh = Date.now() - entry.written <= tokenCacheConfig.balances;
@@ -120,11 +116,10 @@ export const readLastBalances = (key: string, tokens: Token[]) => parseBalances(
 
 export const writeBalances = (key: string, tokens: TokenBalance[]) => {
     const payload: StoredBalances = {
-        tokens: tokens.map((item) => ({ address: item.token.address, value: item.value.toString(), formatted: item.formatted })),
-        written: Date.now()
-    };
-
-    const serialized = JSON.stringify(payload);
+            tokens: tokens.map((item) => ({ address: item.token.address, formatted: item.formatted, value: item.value.toString() })),
+            written: Date.now()
+        },
+        serialized = JSON.stringify(payload);
 
     writeRaw('session', balancePrefix + key, serialized);
     writeRaw('local', lastBalancePrefix + key, serialized);
@@ -139,7 +134,7 @@ export const readNative = (key: string) => {
     const entry = parseNative(readRaw('session', nativePrefix + key));
 
     if (entry === undefined) {
-        return undefined;
+        return;
     }
 
     const fresh = Date.now() - entry.written <= tokenCacheConfig.balances;
@@ -152,9 +147,8 @@ export const readNative = (key: string) => {
 export const readLastNative = (key: string) => parseNative(readRaw('local', lastNativePrefix + key));
 
 export const writeNative = (key: string, value: bigint) => {
-    const payload: StoredNative = { value: value.toString(), written: Date.now() };
-
-    const serialized = JSON.stringify(payload);
+    const payload: StoredNative = { value: value.toString(), written: Date.now() },
+        serialized = JSON.stringify(payload);
 
     writeRaw('session', nativePrefix + key, serialized);
     writeRaw('local', lastNativePrefix + key, serialized);
@@ -166,11 +160,9 @@ export const writeNative = (key: string, value: bigint) => {
 export const discoveryKey = (address: string, chainId: number) => `${chainId}|${address.toLowerCase()}`;
 
 export const discoveryDue = (key: string) => {
-    const raw = readRaw('local', sweepPrefix + key);
-
-    const at = raw === undefined ? Number.NaN : Number(raw);
-
-    const due = !Number.isFinite(at) || Date.now() - at > tokenCacheConfig.discovery;
+    const raw = readRaw('local', sweepPrefix + key),
+        at = raw === undefined ? Number.NaN : Number(raw),
+        due = !Number.isFinite(at) || Date.now() - at > tokenCacheConfig.discovery;
 
     if (!due) {
         cacheLog('skip sweep', key);

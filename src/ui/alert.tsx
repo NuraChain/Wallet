@@ -1,23 +1,23 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 
 import Live from './live';
-import { TriangleAlert, CircleCheckBig } from 'lucide-react';
+import { CircleCheckBig, TriangleAlert } from 'lucide-react';
 
 import { cn } from '../utility/cn';
-import { placement, splitPlacement, type Placement } from './place';
+import { placement, splitPlacement } from './place';
+import type { Placement } from './place';
 
 const variantMap = {
-    error: 'bg-txt-error/10 text-txt-error text-center',
-    warning: 'bg-txt-warning/10 text-txt-warning flex items-start gap-2 text-start',
-    success: 'bg-txt-success/10 text-txt-success flex items-start gap-2 text-start'
-} as const;
-
-const sizeMap = {
-    compact: 'text-tiny rounded-control px-3 py-2',
-    comfortable: 'text-small rounded-surface px-4 py-3',
-    dense: 'text-tiny rounded-control px-2 py-1',
-    banner: 'text-small rounded-control px-4 py-2'
-} as const;
+        error: 'bg-txt-error/10 text-txt-error text-center',
+        success: 'bg-txt-success/10 text-txt-success flex items-start gap-2 text-start',
+        warning: 'bg-txt-warning/10 text-txt-warning flex items-start gap-2 text-start'
+    } as const,
+    sizeMap = {
+        banner: 'text-small rounded-control px-4 py-2',
+        comfortable: 'text-small rounded-surface px-4 py-3',
+        compact: 'text-tiny rounded-control px-3 py-2',
+        dense: 'text-tiny rounded-control px-2 py-1'
+    } as const;
 
 export default function Alert(
     props: {
@@ -32,16 +32,12 @@ export default function Alert(
     } & Placement &
         Omit<HTMLAttributes<HTMLDivElement>, 'className' | 'children'>
 ) {
-    const [place, { variant = 'error', size = 'compact', text, textAlign, mono = false, action, trailing, children, ...rest }] = splitPlacement(props);
-
-    const content = text ?? children;
-
-    const success = variant === 'success';
-
-    // `Live` stays mounted: a live region that appears together with its text is not announced.
-    const spoken = typeof content === 'string' ? content : '';
-
-    const body = variant === 'error' ? content : <span>{content}</span>;
+    const [place, { variant = 'error', size = 'compact', text, textAlign, mono = false, action, trailing, children, ...rest }] = splitPlacement(props),
+        content = text ?? children,
+        success = variant === 'success',
+        // `Live` stays mounted: a live region that appears together with its text is not announced.
+        spoken = typeof content === 'string' ? content : '',
+        body = variant === 'error' ? content : <span>{content}</span>;
 
     return (
         <>

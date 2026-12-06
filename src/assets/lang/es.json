@@ -11,20 +11,10 @@
             "Maximize": "Maximizar",
             "Close": "Cerrar"
         },
-        "Failure": {
-            "Title": "Nura Wallet no pudo iniciarse",
-            "Message": "Tu billetera sigue en este dispositivo. Recargar suele solucionarlo.",
-            "Reload": "Recargar",
-            "Home": "Empezar de nuevo"
-        },
         "Close": "Cerrar",
         "Field": {
             "ShowPassword": "Mostrar contraseña",
             "HidePassword": "Ocultar contraseña"
-        },
-        "Missing": {
-            "Title": "Esta pantalla no existe",
-            "Message": "No se perdió nada. Tu billetera sigue en este dispositivo."
         },
         "Cancel": "Cancelar",
         "Remove": "Eliminar",
@@ -117,12 +107,6 @@
             "Browser": "Navegador",
             "Search": "Buscar",
             "Swap": "Intercambio"
-        },
-        "Mouse": {
-            "Title": "Ratón de la billetera",
-            "Opacity": "Opacidad",
-            "Full": "Pantalla completa",
-            "Exit": "Salir de pantalla completa"
         },
         "Offline": {
             "Title": "Sin conexión a internet",
@@ -276,6 +260,8 @@
         "Browser": {
             "Title": "Navegador",
             "Placeholder": "Busca o introduce una dirección",
+            "Start": "Empieza a navegar",
+            "More": "Más",
             "TabEmpty": "Pestaña nueva",
             "TabClose": "Cerrar pestaña",
             "TabNew": "Pestaña nueva",
@@ -287,16 +273,11 @@
             "FavoriteEdit": "Editar favorito",
             "FavoriteRemove": "Quitar favorito",
             "FavoriteEmpty": "Los sitios que guardes aparecerán aquí.",
-            "Recent": "Historial",
-            "RecentEmpty": "Los sitios que abras aparecerán aquí.",
             "Settings": "Ajustes del navegador",
             "View": "Diseño de página",
             "ViewMobile": "Móvil",
             "ViewDesktop": "Escritorio",
             "ViewNote": "El modo escritorio pide a los sitios su diseño completo. Se aplica a la siguiente página que abras.",
-            "History": "Sitios visitados",
-            "HistoryCount": "%s guardados en este dispositivo",
-            "Clear": "Borrar",
             "Cache": "Iconos de sitios en caché",
             "CacheSize": "%s iconos, %s",
             "CacheClear": "Vaciar caché",

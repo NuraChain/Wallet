@@ -1,5 +1,6 @@
 import { Loader } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import Spinner from './spinner';
 import ScrollBar from './scrollbar';
@@ -9,289 +10,267 @@ import { layer } from './container';
 
 type Phase = 'idle' | 'pulling' | 'refreshing' | 'releasing';
 
-const threshold = 64;
+const threshold = 64,
+    limit = threshold * 1.6,
+    easing = 'cubic-bezier(0.22, 1, 0.36, 1)',
+    settleDelay = 140,
+    spring = 320,
+    wheelScale = 1.5,
+    damped = (distance: number) => limit * (1 - Math.exp(-Math.max(distance, 0) / limit)),
+    undamped = (offset: number) => -limit * Math.log(1 - Math.min(Math.max(offset, 0) / limit, 0.999)),
+    painted = (element: HTMLElement) => {
+        const { transform } = getComputedStyle(element);
 
-const limit = threshold * 1.6;
+        if (transform === 'none' || transform === '') {
+            return 0;
+        }
 
-const spring = 320;
-const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
-
-const settleDelay = 140;
-
-const wheelScale = 1.5;
-
-const damped = (distance: number) => limit * (1 - Math.exp(-Math.max(distance, 0) / limit));
-
-const undamped = (offset: number) => -limit * Math.log(1 - Math.min(Math.max(offset, 0) / limit, 0.999));
-
-const painted = (element: HTMLElement) => {
-    const { transform } = getComputedStyle(element);
-
-    if (transform === 'none' || transform === '') {
-        return 0;
-    }
-
-    return new DOMMatrixReadOnly(transform).m42;
-};
+        return new DOMMatrixReadOnly(transform).m42;
+    };
 
 export default function ScrollArea({ fill = false, children, onRefresh }: { fill?: boolean; children: ReactNode; onRefresh?: () => Promise<void> | void }) {
-    const glyphRef = useRef<HTMLDivElement>(null);
-    const viewportRef = useRef<HTMLDivElement>(null);
-    const indicatorRef = useRef<HTMLDivElement>(null);
+    const glyphRef = useRef<HTMLDivElement>(null),
+        viewportRef = useRef<HTMLDivElement>(null),
+        indicatorRef = useRef<HTMLDivElement>(null),
+        rawRef = useRef(0),
+        pullRef = useRef(0),
+        phaseRef = useRef<Phase>('idle'),
+        frameRef = useRef<number | undefined>(undefined),
+        originRef = useRef<{ y: number; seed: number } | undefined>(undefined),
+        refreshRef = useRef(onRefresh),
+        settleRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
+        springRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
+        lastWheelRef = useRef(0),
+        [refreshing, setRefreshing] = useState(false);
 
-    const rawRef = useRef(0);
-    const pullRef = useRef(0);
-    const phaseRef = useRef<Phase>('idle');
-    const frameRef = useRef<number | undefined>(undefined);
-
-    const originRef = useRef<{ y: number; seed: number } | undefined>(undefined);
-    const refreshRef = useRef(onRefresh);
-
-    const settleRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const springRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-    const lastWheelRef = useRef(0);
-
-    const [refreshing, setRefreshing] = useState(false);
-
-    refreshRef.current = onRefresh;
+    useLayoutEffect(() => {
+        refreshRef.current = onRefresh;
+    });
 
     useEffect(() => {
         const element = viewportRef.current;
 
         if (element === null) {
-            return undefined;
+            return;
         }
 
         const paint = () => {
-            frameRef.current = undefined;
-
-            const offset = pullRef.current;
-            const badge = indicatorRef.current;
-            const glyph = glyphRef.current;
-
-            element.style.transform = offset === 0 ? '' : `translateY(${offset}px)`;
-
-            if (badge !== null) {
-                badge.style.height = offset === 0 ? '' : `${offset}px`;
-                badge.style.opacity = offset === 0 ? '' : `${Math.min(offset / threshold, 1)}`;
-            }
-
-            if (glyph !== null) {
-                glyph.style.transform = phaseRef.current === 'refreshing' ? '' : `rotate(${offset * 4}deg)`;
-            }
-        };
-
-        const ease = (on: boolean) => {
-            const badge = indicatorRef.current;
-
-            element.style.transitionProperty = on ? 'transform' : '';
-            element.style.transitionDuration = on ? `${spring}ms` : '';
-            element.style.transitionTimingFunction = on ? easing : '';
-
-            if (badge !== null) {
-                badge.style.transitionProperty = on ? 'height, opacity' : '';
-                badge.style.transitionDuration = on ? `${spring}ms` : '';
-                badge.style.transitionTimingFunction = on ? easing : '';
-            }
-        };
-
-        const track = (offset: number) => {
-            pullRef.current = offset;
-
-            frameRef.current ??= requestAnimationFrame(paint);
-        };
-
-        const glide = (offset: number) => {
-            if (frameRef.current !== undefined) {
-                cancelAnimationFrame(frameRef.current);
-
                 frameRef.current = undefined;
-            }
 
-            pullRef.current = offset;
+                const offset = pullRef.current,
+                    badge = indicatorRef.current,
+                    glyph = glyphRef.current;
 
-            ease(true);
-            paint();
-        };
+                element.style.transform = offset === 0 ? '' : `translateY(${offset}px)`;
 
-        const begin = () => {
-            if (springRef.current !== undefined) {
-                clearTimeout(springRef.current);
+                if (badge !== null) {
+                    badge.style.height = offset === 0 ? '' : `${offset}px`;
+                    badge.style.opacity = offset === 0 ? '' : `${Math.min(offset / threshold, 1)}`;
+                }
 
-                springRef.current = undefined;
-            }
+                if (glyph !== null) {
+                    glyph.style.transform = phaseRef.current === 'refreshing' ? '' : `rotate(${offset * 4}deg)`;
+                }
+            },
+            ease = (on: boolean) => {
+                const badge = indicatorRef.current;
 
-            const carried = phaseRef.current === 'releasing' ? painted(element) : 0;
+                element.style.transitionProperty = on ? 'transform' : '';
+                element.style.transitionDuration = on ? `${spring}ms` : '';
+                element.style.transitionTimingFunction = on ? easing : '';
 
-            phaseRef.current = 'pulling';
-            pullRef.current = carried;
-            rawRef.current = undamped(carried);
+                if (badge !== null) {
+                    badge.style.transitionProperty = on ? 'height, opacity' : '';
+                    badge.style.transitionDuration = on ? `${spring}ms` : '';
+                    badge.style.transitionTimingFunction = on ? easing : '';
+                }
+            },
+            track = (offset: number) => {
+                pullRef.current = offset;
 
-            element.style.willChange = 'transform';
+                frameRef.current ??= requestAnimationFrame(paint);
+            },
+            glide = (offset: number) => {
+                if (frameRef.current !== undefined) {
+                    cancelAnimationFrame(frameRef.current);
 
-            ease(false);
+                    frameRef.current = undefined;
+                }
 
-            paint();
+                pullRef.current = offset;
 
-            return rawRef.current;
-        };
+                ease(true);
+                paint();
+            },
+            begin = () => {
+                if (springRef.current !== undefined) {
+                    clearTimeout(springRef.current);
 
-        const rest = () => {
-            phaseRef.current = 'idle';
-            rawRef.current = 0;
+                    springRef.current = undefined;
+                }
 
-            element.style.willChange = '';
+                const carried = phaseRef.current === 'releasing' ? painted(element) : 0;
 
-            ease(false);
-        };
+                phaseRef.current = 'pulling';
+                pullRef.current = carried;
+                rawRef.current = undamped(carried);
 
-        const settle = () => {
-            phaseRef.current = 'releasing';
+                element.style.willChange = 'transform';
 
-            glide(0);
+                ease(false);
 
-            springRef.current = setTimeout(() => {
-                springRef.current = undefined;
+                paint();
 
-                if (phaseRef.current === 'releasing') {
+                return rawRef.current;
+            },
+            rest = () => {
+                phaseRef.current = 'idle';
+                rawRef.current = 0;
+
+                element.style.willChange = '';
+
+                ease(false);
+            },
+            settle = () => {
+                phaseRef.current = 'releasing';
+
+                glide(0);
+
+                springRef.current = setTimeout(() => {
+                    springRef.current = undefined;
+
+                    if (phaseRef.current === 'releasing') {
+                        rest();
+                    }
+                }, spring);
+            },
+            cancel = () => {
+                if (settleRef.current !== undefined) {
+                    clearTimeout(settleRef.current);
+
+                    settleRef.current = undefined;
+                }
+
+                originRef.current = undefined;
+
+                if (pullRef.current > 0) {
+                    settle();
+                } else {
                     rest();
                 }
-            }, spring);
-        };
-
-        const cancel = () => {
-            if (settleRef.current !== undefined) {
-                clearTimeout(settleRef.current);
-
-                settleRef.current = undefined;
-            }
-
-            originRef.current = undefined;
-
-            if (pullRef.current > 0) {
-                settle();
-            } else {
-                rest();
-            }
-        };
-
-        const release = () => {
-            if (phaseRef.current !== 'pulling') {
-                return;
-            }
-
-            if (settleRef.current !== undefined) {
-                clearTimeout(settleRef.current);
-
-                settleRef.current = undefined;
-            }
-
-            const handler = refreshRef.current;
-
-            if (pullRef.current < threshold || handler === undefined) {
-                settle();
-
-                return;
-            }
-
-            phaseRef.current = 'refreshing';
-            rawRef.current = 0;
-
-            setRefreshing(true);
-
-            glide(threshold);
-
-            void Promise.resolve(handler()).finally(() => {
-                setRefreshing(false);
-
-                settle();
-            });
-        };
-
-        const onTouchStart = (event: TouchEvent) => {
-            const touch = event.touches[0];
-
-            originRef.current = undefined;
-
-            if (touch === undefined || refreshRef.current === undefined || phaseRef.current === 'refreshing' || element.scrollTop > 0) {
-                return;
-            }
-
-            originRef.current = { y: touch.clientY, seed: begin() };
-        };
-
-        const onTouchMove = (event: TouchEvent) => {
-            const origin = originRef.current;
-            const touch = event.touches[0];
-
-            if (origin === undefined || touch === undefined) {
-                return;
-            }
-
-            if (element.scrollTop > 0) {
-                cancel();
-
-                return;
-            }
-
-            const raw = Math.max(origin.seed + (touch.clientY - origin.y), 0);
-
-            rawRef.current = raw;
-
-            if (raw > 0 && event.cancelable) {
-                event.preventDefault();
-            }
-
-            track(damped(raw));
-        };
-
-        const onTouchEnd = () => {
-            originRef.current = undefined;
-
-            release();
-        };
-
-        const onWheel = (event: WheelEvent) => {
-            if (refreshRef.current === undefined || phaseRef.current === 'refreshing') {
-                return;
-            }
-
-            if (element.scrollTop > 0) {
-                if (phaseRef.current === 'pulling') {
-                    cancel();
-                }
-
-                return;
-            }
-
-            const now = Date.now();
-            const idle = now - lastWheelRef.current > settleDelay;
-
-            lastWheelRef.current = now;
-
-            if (phaseRef.current !== 'pulling') {
-                if (!idle || event.deltaY >= 0) {
+            },
+            release = () => {
+                if (phaseRef.current !== 'pulling') {
                     return;
                 }
 
-                begin();
-            }
+                if (settleRef.current !== undefined) {
+                    clearTimeout(settleRef.current);
 
-            rawRef.current = Math.max(rawRef.current - event.deltaY / wheelScale, 0);
+                    settleRef.current = undefined;
+                }
 
-            track(damped(rawRef.current));
+                const handler = refreshRef.current;
 
-            if (settleRef.current !== undefined) {
-                clearTimeout(settleRef.current);
-            }
+                if (pullRef.current < threshold || handler === undefined) {
+                    settle();
 
-            settleRef.current = setTimeout(() => {
-                settleRef.current = undefined;
+                    return;
+                }
+
+                phaseRef.current = 'refreshing';
+                rawRef.current = 0;
+
+                setRefreshing(true);
+
+                glide(threshold);
+
+                void Promise.resolve(handler()).finally(() => {
+                    setRefreshing(false);
+
+                    settle();
+                });
+            },
+            onTouchStart = (event: TouchEvent) => {
+                const touch = event.touches[0];
+
+                originRef.current = undefined;
+
+                if (touch === undefined || refreshRef.current === undefined || phaseRef.current === 'refreshing' || element.scrollTop > 0) {
+                    return;
+                }
+
+                originRef.current = { seed: begin(), y: touch.clientY };
+            },
+            onTouchMove = (event: TouchEvent) => {
+                const origin = originRef.current,
+                    touch = event.touches[0];
+
+                if (origin === undefined || touch === undefined) {
+                    return;
+                }
+
+                if (element.scrollTop > 0) {
+                    cancel();
+
+                    return;
+                }
+
+                const raw = Math.max(origin.seed + (touch.clientY - origin.y), 0);
+
+                rawRef.current = raw;
+
+                if (raw > 0 && event.cancelable) {
+                    event.preventDefault();
+                }
+
+                track(damped(raw));
+            },
+            onTouchEnd = () => {
+                originRef.current = undefined;
 
                 release();
-            }, settleDelay);
-        };
+            },
+            onWheel = (event: WheelEvent) => {
+                if (refreshRef.current === undefined || phaseRef.current === 'refreshing') {
+                    return;
+                }
+
+                if (element.scrollTop > 0) {
+                    if (phaseRef.current === 'pulling') {
+                        cancel();
+                    }
+
+                    return;
+                }
+
+                const now = Date.now(),
+                    idle = now - lastWheelRef.current > settleDelay;
+
+                lastWheelRef.current = now;
+
+                if (phaseRef.current !== 'pulling') {
+                    if (!idle || event.deltaY >= 0) {
+                        return;
+                    }
+
+                    begin();
+                }
+
+                rawRef.current = Math.max(rawRef.current - event.deltaY / wheelScale, 0);
+
+                track(damped(rawRef.current));
+
+                if (settleRef.current !== undefined) {
+                    clearTimeout(settleRef.current);
+                }
+
+                settleRef.current = setTimeout(() => {
+                    settleRef.current = undefined;
+
+                    release();
+                }, settleDelay);
+            };
 
         element.addEventListener('touchstart', onTouchStart, { passive: true });
         element.addEventListener('touchmove', onTouchMove, { passive: false });

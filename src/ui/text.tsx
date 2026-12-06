@@ -1,43 +1,43 @@
 import type { ElementType, HTMLAttributes, ReactNode } from 'react';
 
 import { cn } from '../utility/cn';
-import { placement, splitPlacement, type Placement } from './place';
+import { placement, splitPlacement } from './place';
+import type { Placement } from './place';
 
 const variantMap = {
-    caption: 'text-tiny text-txt-muted',
-    captionStrong: 'text-tiny text-txt-normal',
-    inherit: 'text-tiny',
-    body: 'text-small text-txt-normal',
-    bodyMuted: 'text-small text-txt-muted',
-    title: 'text-medium font-semibold text-txt-normal',
-    heading: 'text-large font-semibold text-txt-normal',
-    display: 'text-display font-bold text-txt-normal',
-    plain: ''
-} as const;
-
-const variantSize = {
-    caption: 'tiny',
-    captionStrong: 'tiny',
-    inherit: 'tiny',
-    body: 'small',
-    bodyMuted: 'small',
-    title: 'medium',
-    heading: 'large',
-    display: 'display',
-    plain: 'plain'
-} as const;
-
-const sizeMap = { small: 'text-small', large: 'text-large' } as const;
-
-const scaleUpMap: Partial<Record<string, string>> = { tiny: 'sm:text-small', small: 'sm:text-medium', medium: 'sm:text-large' };
-
-const toneMap = { normal: 'text-txt-normal', accent: 'text-txt-accent', error: 'text-txt-error', onPrimary: 'text-txt-on-primary' } as const;
-
-const alignMap = { start: 'text-start', center: 'text-center', end: 'text-end' } as const;
-
-const breaksMap = { all: 'break-all', words: 'wrap-break-word' } as const;
-
-const leadingMap = { snug: 'leading-snug', relaxed: 'leading-relaxed' } as const;
+        body: 'text-small text-txt-normal',
+        bodyMuted: 'text-small text-txt-muted',
+        caption: 'text-tiny text-txt-muted',
+        captionStrong: 'text-tiny text-txt-normal',
+        display: 'text-display font-bold text-txt-normal',
+        heading: 'text-large font-semibold text-txt-normal',
+        inherit: 'text-tiny',
+        plain: '',
+        title: 'text-medium font-semibold text-txt-normal'
+    } as const,
+    variantSize = {
+        body: 'small',
+        bodyMuted: 'small',
+        caption: 'tiny',
+        captionStrong: 'tiny',
+        display: 'display',
+        heading: 'large',
+        inherit: 'tiny',
+        plain: 'plain',
+        title: 'medium'
+    } as const,
+    sizeMap = { large: 'text-large', small: 'text-small' } as const,
+    scaleUpMap: Partial<Record<string, string>> = { medium: 'sm:text-large', small: 'sm:text-medium', tiny: 'sm:text-small' },
+    toneMap = {
+        accent: 'text-txt-accent',
+        error: 'text-txt-error',
+        normal: 'text-txt-normal',
+        onPrimary: 'text-txt-on-primary',
+        success: 'text-txt-success'
+    } as const,
+    alignMap = { center: 'text-center', end: 'text-end', start: 'text-start' } as const,
+    breaksMap = { all: 'break-all', words: 'wrap-break-word' } as const,
+    leadingMap = { relaxed: 'leading-relaxed', snug: 'leading-snug' } as const;
 
 export interface TextProps extends Placement {
     variant?: keyof typeof variantMap;
@@ -56,6 +56,8 @@ export interface TextProps extends Placement {
     selectable?: boolean;
     leading?: keyof typeof leadingMap;
     srOnly?: boolean;
+    /** Left-to-right text, such as an address, that still sits on the page's start side: `dir='ltr'` on the block would move it to the left in RTL. */
+    ltr?: boolean;
     maxWidth?: 'sm';
     inset?: boolean;
     pt?: 1;
@@ -84,6 +86,7 @@ export default function Text(props: TextProps & Omit<HTMLAttributes<HTMLElement>
             selectable = false,
             leading,
             srOnly = false,
+            ltr = false,
             maxWidth,
             inset = false,
             pt,
@@ -118,7 +121,7 @@ export default function Text(props: TextProps & Omit<HTMLAttributes<HTMLElement>
             )}
             {...rest}
         >
-            {text ?? children}
+            {ltr ? <bdi dir='ltr'>{text ?? children}</bdi> : (text ?? children)}
         </Tag>
     );
 }

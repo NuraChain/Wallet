@@ -3,7 +3,7 @@ import { readVault } from './vault';
 import { passwordCheck } from './password';
 import { unlockSession } from './session';
 import { getValue, getValueEncrypted, removeValue, setValue } from '../utility/storage';
-import type { BiometricFailure, BiometricKind } from '../type/platform';
+import type { BiometricFailure, BiometricKind, BiometricPrompt } from '../type/platform';
 
 /*
  * Biometric unlock keeps a copy of the wallet password behind the device's biometrics (see PlatformBiometric) and, once a
@@ -11,10 +11,8 @@ import type { BiometricFailure, BiometricKind } from '../type/platform';
  * recovery phrase and deleting the wallet still ask for the password typed.
  */
 
-const failures = new Set<string>(['cancel', 'gone', 'unavailable', 'failed']);
-
-const failureOf = (cause: unknown): BiometricFailure =>
-    cause instanceof Error && failures.has(cause.message) ? (cause.message as BiometricFailure) : 'failed';
+const failures = new Set<string>(['cancel', 'gone', 'unavailable', 'failed']),
+    failureOf = (cause: unknown): BiometricFailure => (cause instanceof Error && failures.has(cause.message) ? (cause.message as BiometricFailure) : 'failed');
 
 /** Undefined where biometric unlock cannot be offered. */
 export const biometricKind = async (): Promise<BiometricKind | undefined> => platform.biometric.kind().catch(() => undefined);
@@ -28,7 +26,7 @@ export const disableBiometric = async () => {
 };
 
 /** Only with the password typed and checked: a copy is never made from anything but the real one. */
-export const enableBiometric = async (password: string, prompt: string): Promise<'ok' | 'invalid' | BiometricFailure> => {
+export const enableBiometric = async (password: string, prompt: BiometricPrompt): Promise<'ok' | 'invalid' | BiometricFailure> => {
     if ((await passwordCheck(password)) !== 'ok') {
         return 'invalid';
     }
@@ -37,8 +35,8 @@ export const enableBiometric = async (password: string, prompt: string): Promise
         await setValue('Wallet.Biometric', await platform.biometric.seal(password, prompt));
 
         return 'ok';
-    } catch (cause) {
-        return failureOf(cause);
+    } catch (error) {
+        return failureOf(error);
     }
 };
 
@@ -49,7 +47,7 @@ export type BiometricUnlock = 'ok' | 'off' | BiometricFailure;
  * the wallet turn it off, so the password is asked for from then on. The password goes from the system's answer to the vault
  * and is held nowhere else.
  */
-export const unlockWithBiometric = async (prompt: string): Promise<BiometricUnlock> => {
+export const unlockWithBiometric = async (prompt: BiometricPrompt): Promise<BiometricUnlock> => {
     const sealed = (await getValue('Wallet.Biometric').catch(() => undefined)) ?? '';
 
     if (sealed.length === 0) {
@@ -60,8 +58,8 @@ export const unlockWithBiometric = async (prompt: string): Promise<BiometricUnlo
 
     try {
         password = await platform.biometric.open(sealed, prompt);
-    } catch (cause) {
-        const failure = failureOf(cause);
+    } catch (error) {
+        const failure = failureOf(error);
 
         if (failure === 'gone' || failure === 'unavailable') {
             await disableBiometric();

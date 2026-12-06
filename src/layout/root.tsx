@@ -3,7 +3,8 @@ import { Outlet, useLocation } from 'react-router';
 import { TrayIcon } from '@tauri-apps/api/tray';
 import { defaultWindowIcon } from '@tauri-apps/api/app';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Menu, type MenuOptions } from '@tauri-apps/api/menu';
+import { Menu } from '@tauri-apps/api/menu';
+import type { MenuOptions } from '@tauri-apps/api/menu';
 
 import TitleBar from '../ui/titlebar';
 
@@ -19,11 +20,9 @@ export function RouteFallback() {
 }
 
 export default function RootLayout() {
-    const isWindows = useIsWindows();
-
-    const language = useLanguage();
-
-    const { pathname } = useLocation();
+    const isWindows = useIsWindows(),
+        language = useLanguage(),
+        { pathname } = useLocation();
 
     useEffect(() => {
         setPresencePath(pathname);
@@ -39,33 +38,32 @@ export default function RootLayout() {
 
             if (appIcon) {
                 const trayMenuOption: MenuOptions = {
-                    items: [
-                        {
-                            id: 'open',
-                            text: T('App.Tray.Open'),
-                            action: () => {
-                                void getCurrentWindow().show();
+                        items: [
+                            {
+                                action: () => {
+                                    void getCurrentWindow().show();
+                                },
+                                id: 'open',
+                                text: T('App.Tray.Open')
+                            },
+                            {
+                                action: () => {
+                                    void getCurrentWindow().close();
+                                },
+                                id: 'quit',
+                                text: T('App.Tray.Quit')
                             }
-                        },
-                        {
-                            id: 'quit',
-                            text: T('App.Tray.Quit'),
-                            action: () => {
-                                void getCurrentWindow().close();
-                            }
-                        }
-                    ]
-                };
+                        ]
+                    },
+                    trayMenu = await Menu.new(trayMenuOption);
 
-                const trayMenu = await Menu.new(trayMenuOption);
-
-                await TrayIcon.new({ tooltip: T('App.Name'), menu: trayMenu, icon: appIcon, showMenuOnLeftClick: false });
+                await TrayIcon.new({ icon: appIcon, menu: trayMenu, showMenuOnLeftClick: false, tooltip: T('App.Name') });
             }
         };
 
-        windowsTray().catch((cause: unknown) => {
+        windowsTray().catch((error: unknown) => {
             // oxlint-disable-next-line no-console
-            console.error('[tray]', cause);
+            console.error('[tray]', error);
         });
     }, [isWindows, language]);
 

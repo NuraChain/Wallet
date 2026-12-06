@@ -10,10 +10,10 @@ export const shortAddress = (address: string, lead = 6, tail = 4) => {
 
 export const formatUsd = (value: number) =>
     new Intl.NumberFormat('en-US', {
-        style: 'currency',
         currency: 'USD',
+        maximumFractionDigits: value !== 0 && Math.abs(value) < 0.01 ? 6 : 2,
         minimumFractionDigits: 2,
-        maximumFractionDigits: value !== 0 && Math.abs(value) < 0.01 ? 6 : 2
+        style: 'currency'
     }).format(value);
 
 export const formatDate = (timestamp: number) => {
@@ -21,14 +21,14 @@ export const formatDate = (timestamp: number) => {
         return '';
     }
 
-    return new Intl.DateTimeFormat(getLanguage().code, { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(timestamp * 1000));
+    return new Intl.DateTimeFormat(getLanguage().code, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(timestamp * 1000));
 };
 
 const ageUnits: { unit: Intl.RelativeTimeFormatUnit; size: number }[] = [
-    { unit: 'second', size: 60 },
-    { unit: 'minute', size: 60 },
-    { unit: 'hour', size: 24 },
-    { unit: 'day', size: Number.POSITIVE_INFINITY }
+    { size: 60, unit: 'second' },
+    { size: 60, unit: 'minute' },
+    { size: 24, unit: 'hour' },
+    { size: Number.POSITIVE_INFINITY, unit: 'day' }
 ];
 
 export const formatAge = (at: number) => {
@@ -58,7 +58,7 @@ export const latinDigits = (value: string) =>
 
         const code = char.codePointAt(0) ?? 0;
 
-        return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+        return String(code >= 0x06_f0 ? code - 0x06_f0 : code - 0x06_60);
     });
 
 // Display only: a grouped amount no longer parses back into a number.
@@ -69,8 +69,8 @@ export const trimAmount = (amount: string, max = 6) => {
         return groupDigits(amount);
     }
 
-    const [whole, fraction] = amount.split('.');
-    const cut = fraction.slice(0, max).replace(/0+$/, '');
+    const [whole, fraction] = amount.split('.'),
+        cut = fraction.slice(0, max).replace(/0+$/u, '');
 
     return groupDigits(cut.length > 0 ? `${whole}.${cut}` : whole);
 };

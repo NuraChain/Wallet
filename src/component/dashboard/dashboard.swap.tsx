@@ -12,6 +12,8 @@ import TokenIcon from '../../ui/token.icon';
 import AddressBlock from '../../ui/address';
 import SectionHeader from '../../ui/section';
 import { TextField } from '../../ui/field';
+import { GlassButton } from '../../ui/glass';
+import { FlipGlyph, FlipPair } from '../../ui/flip';
 import { Horizontal, Vertical } from '../../ui/stack';
 
 import { T } from '../../utility/language';
@@ -37,17 +39,15 @@ import type { Vault } from '../../type/wallet';
 
 type Step = 'form' | 'pending' | 'done' | 'error';
 
-const slippages = [10, 50, 100];
-
-const keyOf = (asset: SwapAsset) => (isNativeAsset(asset) ? 'native' : asset.address.toLowerCase());
-
-const readAmount = (text: string, decimals: number) => {
-    try {
-        return parseUnits(latinDigits(text).trim() || '0', decimals);
-    } catch {
-        return undefined;
-    }
-};
+const slippages = [10, 50, 100],
+    keyOf = (asset: SwapAsset) => (isNativeAsset(asset) ? 'native' : asset.address.toLowerCase()),
+    readAmount = (text: string, decimals: number) => {
+        try {
+            return parseUnits(latinDigits(text).trim() || '0', decimals);
+        } catch {
+            return undefined;
+        }
+    };
 
 function AssetPick({
     label,
@@ -62,15 +62,13 @@ function AssetPick({
     balances: Record<string, bigint>;
     onPick: (asset: SwapAsset) => void;
 }) {
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(false),
+        logo = (asset: SwapAsset) => (isNativeAsset(asset) ? getNativeLogo(swapChainId) : getTokenLogo(swapChainId, asset.address, asset.symbol)),
+        held = (asset: SwapAsset) => {
+            const value = balances[keyOf(asset)];
 
-    const logo = (asset: SwapAsset) => (isNativeAsset(asset) ? getNativeLogo(swapChainId) : getTokenLogo(swapChainId, asset.address, asset.symbol));
-
-    const held = (asset: SwapAsset) => {
-        const value = balances[keyOf(asset)];
-
-        return value === undefined ? '…' : trimAmount(formatUnits(value, asset.decimals));
-    };
+            return value === undefined ? '…' : trimAmount(formatUnits(value, asset.decimals));
+        };
 
     return (
         <Vertical relative>
@@ -155,53 +153,39 @@ export default function DashboardSwap({
     onExplorer: (hash: string) => void;
 }) {
     const native = useMemo<SwapAsset>(
-        () => ({ address: '', symbol: network.symbol, name: network.coin ?? network.name, decimals: network.decimals }),
-        [network]
-    );
-
-    const assets = useMemo(() => [native, ...swapTokens], [native]);
-
-    const [from, setFrom] = useState<SwapAsset>(swapTokens[0]);
-    const [to, setTo] = useState<SwapAsset>(swapTokens[1]);
-    const [amount, setAmount] = useState('');
-    const [slippage, setSlippage] = useState(50);
-    const [tuning, setTuning] = useState(false);
-
-    const [balances, setBalances] = useState<Record<string, bigint>>({});
-    const [reread, setReread] = useState(0);
-
-    // Kept with the request it answers, so a quote for an amount since replaced is never shown.
-    const [answer, setAnswer] = useState<{ request: string; quote?: SwapQuote; fee?: bigint } | undefined>(undefined);
-
-    const [step, setStep] = useState<Step>('form');
-    const [approved, setApproved] = useState(false);
-    const [hash, setHash] = useState('');
-    const [failure, setFailure] = useState('');
-
-    const online = useOnline();
-
-    const onNura = network.chainId === swapChainId;
-
-    const amountIn = readAmount(amount, from.decimals);
-
-    const kind = swapKind(from, to);
-
-    const request =
-        onNura && kind !== undefined && amountIn !== undefined && amountIn > 0n ? `${keyOf(from)}>${keyOf(to)}:${amountIn.toString()}:${slippage}` : '';
-
-    const answered = answer !== undefined && answer.request === request ? answer : undefined;
-
-    const quoting = request.length > 0 && answered === undefined;
-
-    const quote = answered?.quote;
-    const fee = answered?.fee;
-
-    const plan =
-        quote === undefined ? undefined : { from, to, quote, minimum: quote.kind === 'swap' ? minimumOut(quote.amountOut, slippage) : quote.amountOut };
+            () => ({ address: '', decimals: network.decimals, name: network.coin ?? network.name, symbol: network.symbol }),
+            [network]
+        ),
+        assets = useMemo(() => [native, ...swapTokens], [native]),
+        [from, setFrom] = useState<SwapAsset>(swapTokens[0]),
+        [to, setTo] = useState<SwapAsset>(swapTokens[1]),
+        [amount, setAmount] = useState(''),
+        [slippage, setSlippage] = useState(50),
+        [turn, setTurn] = useState(0),
+        [tuning, setTuning] = useState(false),
+        [balances, setBalances] = useState<Record<string, bigint>>({}),
+        [reread, setReread] = useState(0),
+        // Kept with the request it answers, so a quote for an amount since replaced is never shown.
+        [answer, setAnswer] = useState<{ request: string; quote?: SwapQuote; fee?: bigint } | undefined>(undefined),
+        [step, setStep] = useState<Step>('form'),
+        [approved, setApproved] = useState(false),
+        [hash, setHash] = useState(''),
+        [failure, setFailure] = useState(''),
+        online = useOnline(),
+        onNura = network.chainId === swapChainId,
+        amountIn = readAmount(amount, from.decimals),
+        kind = swapKind(from, to),
+        request =
+            onNura && kind !== undefined && amountIn !== undefined && amountIn > 0n ? `${keyOf(from)}>${keyOf(to)}:${amountIn.toString()}:${slippage}` : '',
+        answered = answer !== undefined && answer.request === request ? answer : undefined,
+        quoting = request.length > 0 && answered === undefined,
+        quote = answered?.quote,
+        fee = answered?.fee,
+        plan = quote === undefined ? undefined : { from, minimum: quote.kind === 'swap' ? minimumOut(quote.amountOut, slippage) : quote.amountOut, quote, to };
 
     useEffect(() => {
         if (!onNura) {
-            return undefined;
+            return;
         }
 
         let live = true;
@@ -224,7 +208,7 @@ export default function DashboardSwap({
     // Asked again a moment after the last keystroke.
     useEffect(() => {
         if (request.length === 0 || amountIn === undefined) {
-            return undefined;
+            return;
         }
 
         let live = true;
@@ -239,18 +223,17 @@ export default function DashboardSwap({
                         return;
                     }
 
-                    setAnswer({ request, quote: found });
+                    setAnswer({ quote: found, request });
 
                     if (found === undefined) {
                         return;
                     }
 
-                    const minimum = found.kind === 'swap' ? minimumOut(found.amountOut, slippage) : found.amountOut;
-
-                    const priced = await estimateSwapFee(provider, address, { from, to, quote: found, minimum }).catch(() => undefined);
+                    const minimum = found.kind === 'swap' ? minimumOut(found.amountOut, slippage) : found.amountOut,
+                        priced = await estimateSwapFee(provider, address, { from, minimum, quote: found, to }).catch(() => undefined);
 
                     if (live) {
-                        setAnswer({ request, quote: found, fee: priced });
+                        setAnswer({ fee: priced, quote: found, request });
                     }
                 });
         }, 400);
@@ -276,126 +259,113 @@ export default function DashboardSwap({
         );
     }
 
-    const balanceOf = (asset: SwapAsset) => balances[keyOf(asset)];
+    const balanceOf = (asset: SwapAsset) => balances[keyOf(asset)],
+        fromBalance = balanceOf(from),
+        nativeBalance = balanceOf(native),
+        short = amountIn !== undefined && fromBalance !== undefined && amountIn > fromBalance,
+        // The fee is paid in the native coin, on top of the amount when that is native too.
+        feeShort = fee !== undefined && nativeBalance !== undefined && fee + (isNativeAsset(from) && amountIn !== undefined ? amountIn : 0n) > nativeBalance,
+        noPool = !quoting && kind === 'swap' && amountIn !== undefined && amountIn > 0n && quote === undefined,
+        onPick = (side: 'from' | 'to', asset: SwapAsset) => {
+            const other = side === 'from' ? to : from;
 
-    const fromBalance = balanceOf(from);
-    const nativeBalance = balanceOf(native);
+            // Picking what the other side holds turns the pair around.
+            if (keyOf(asset) === keyOf(other)) {
+                setFrom(to);
+                setTo(from);
+            } else if (side === 'from') {
+                setFrom(asset);
+            } else {
+                setTo(asset);
+            }
 
-    const short = amountIn !== undefined && fromBalance !== undefined && amountIn > fromBalance;
-
-    // The fee is paid in the native coin, on top of the amount when that is native too.
-    const feeShort = fee !== undefined && nativeBalance !== undefined && fee + (isNativeAsset(from) && amountIn !== undefined ? amountIn : 0n) > nativeBalance;
-
-    const noPool = !quoting && kind === 'swap' && amountIn !== undefined && amountIn > 0n && quote === undefined;
-
-    const onPick = (side: 'from' | 'to', asset: SwapAsset) => {
-        const other = side === 'from' ? to : from;
-
-        // Picking what the other side holds turns the pair around.
-        if (keyOf(asset) === keyOf(other)) {
+            setStep('form');
+        },
+        onFlip = () => {
+            setTurn((value) => value + 1);
             setFrom(to);
             setTo(from);
-        } else if (side === 'from') {
-            setFrom(asset);
-        } else {
-            setTo(asset);
-        }
-
-        setStep('form');
-    };
-
-    const onFlip = () => {
-        setFrom(to);
-        setTo(from);
-        setAmount('');
-        setStep('form');
-    };
-
-    const onConfirm = async () => {
-        if (plan === undefined) {
-            return;
-        }
-
-        setStep('pending');
-        setApproved(false);
-
-        try {
-            const sent = await runSwap(swapSigner(vault, index, getProvider()), plan, () => {
-                setApproved(true);
-            });
-
-            setHash(sent);
-            setStep('done');
             setAmount('');
-
-            onSent();
-            setReread((value) => value + 1);
-
-            if (!isNativeAsset(to)) {
-                onTrack(to.address);
+            setStep('form');
+        },
+        onConfirm = async () => {
+            if (plan === undefined) {
+                return;
             }
-        } catch (cause) {
-            setFailure(cause instanceof Error ? cause.message : String(cause));
-            setStep('error');
-        }
-    };
 
-    const out = () => {
-        if (quoting) {
-            return '…';
-        }
+            setStep('pending');
+            setApproved(false);
 
-        return quote === undefined ? '0' : trimAmount(formatUnits(quote.amountOut, to.decimals));
-    };
+            try {
+                const sent = await runSwap(swapSigner(vault, index, getProvider()), plan, () => {
+                    setApproved(true);
+                });
 
-    const rows = () => {
-        if (plan === undefined) {
-            return [];
-        }
+                setHash(sent);
+                setStep('done');
+                setAmount('');
 
-        const rate = (plan.quote.amountOut * 10n ** BigInt(from.decimals)) / plan.quote.amountIn;
+                onSent();
+                setReread((value) => value + 1);
 
-        const priced = fee === undefined ? '—' : `${trimAmount(formatUnits(fee, network.decimals))} ${network.symbol}`;
+                if (!isNativeAsset(to)) {
+                    onTrack(to.address);
+                }
+            } catch (error) {
+                setFailure(error instanceof Error ? error.message : String(error));
+                setStep('error');
+            }
+        },
+        out = () => {
+            if (quoting) {
+                return '…';
+            }
 
-        return [
-            { label: T('Dashboard.Swap.Rate'), value: `1 ${from.symbol} = ${trimAmount(formatUnits(rate, to.decimals))} ${to.symbol}` },
-            ...(plan.quote.kind === 'swap'
-                ? [
-                      { label: T('Dashboard.Swap.Minimum'), value: `${trimAmount(formatUnits(plan.minimum, to.decimals))} ${to.symbol}` },
-                      { label: T('Dashboard.Swap.FeeTier'), value: `${plan.quote.fee / 10_000}%` }
-                  ]
-                : []),
-            { label: T('Dashboard.Swap.NetworkFee'), value: priced }
-        ];
-    };
+            return quote === undefined ? '0' : trimAmount(formatUnits(quote.amountOut, to.decimals));
+        },
+        rows = () => {
+            if (plan === undefined) {
+                return [];
+            }
 
-    const verb = () => {
-        if (kind === 'wrap') {
-            return T('Dashboard.Swap.Wrap');
-        }
+            const rate = (plan.quote.amountOut * 10n ** BigInt(from.decimals)) / plan.quote.amountIn,
+                priced = fee === undefined ? '—' : `${trimAmount(formatUnits(fee, network.decimals))} ${network.symbol}`;
 
-        return kind === 'unwrap' ? T('Dashboard.Swap.Unwrap') : T('Dashboard.Swap.Action');
-    };
+            return [
+                { label: T('Dashboard.Swap.Rate'), value: `1 ${from.symbol} = ${trimAmount(formatUnits(rate, to.decimals))} ${to.symbol}` },
+                ...(plan.quote.kind === 'swap'
+                    ? [
+                          { label: T('Dashboard.Swap.Minimum'), value: `${trimAmount(formatUnits(plan.minimum, to.decimals))} ${to.symbol}` },
+                          { label: T('Dashboard.Swap.FeeTier'), value: `${plan.quote.fee / 10_000}%` }
+                      ]
+                    : []),
+                { label: T('Dashboard.Swap.NetworkFee'), value: priced }
+            ];
+        },
+        verb = () => {
+            if (kind === 'wrap') {
+                return T('Dashboard.Swap.Wrap');
+            }
 
-    const notice = () => {
-        if (kind === undefined) {
-            return T('Dashboard.Swap.Unsupported', native.symbol);
-        }
+            return kind === 'unwrap' ? T('Dashboard.Swap.Unwrap') : T('Dashboard.Swap.Action');
+        },
+        notice = () => {
+            if (kind === undefined) {
+                return T('Dashboard.Swap.Unsupported', native.symbol);
+            }
 
-        if (short) {
-            return T('Dashboard.Send.Insufficient');
-        }
+            if (short) {
+                return T('Dashboard.Send.Insufficient');
+            }
 
-        if (noPool) {
-            return T('Dashboard.Swap.NoPool');
-        }
+            if (noPool) {
+                return T('Dashboard.Swap.NoPool');
+            }
 
-        return feeShort ? T('Dashboard.Swap.FeeShort', network.symbol) : '';
-    };
-
-    const pending = step === 'pending';
-
-    const ready = plan !== undefined && !short && !feeShort && online && !pending;
+            return feeShort ? T('Dashboard.Swap.FeeShort', network.symbol) : '';
+        },
+        pending = step === 'pending',
+        ready = plan !== undefined && !short && !feeShort && online && !pending;
 
     return (
         <Vertical mt={2} gap={3}>
@@ -404,15 +374,14 @@ export default function DashboardSwap({
 
                 <Horizontal align='center' gap={2}>
                     <PopoverAnchor>
-                        <Button
-                            variant='chip'
-                            size='selector'
+                        <GlassButton
+                            size='md'
                             title={T('Dashboard.Swap.Slippage')}
                             disabled={pending}
                             onClick={() => {
                                 setTuning(!tuning);
                             }}
-                            leftIcon={<SlidersHorizontal size={14} />}
+                            icon={<SlidersHorizontal />}
                             text={`${slippage / 100}%`}
                         />
 
@@ -421,6 +390,7 @@ export default function DashboardSwap({
                             open={tuning}
                             anchor='corner'
                             look='menu'
+                            glass
                             onClose={() => {
                                 setTuning(false);
                             }}
@@ -444,72 +414,80 @@ export default function DashboardSwap({
                         </Popover>
                     </PopoverAnchor>
 
-                    <Button
-                        variant='chip'
-                        size='iconChip'
+                    <GlassButton
+                        size='md'
                         title={T('Dashboard.Swap.Flip')}
                         disabled={pending}
                         onClick={onFlip}
-                        shrink={false}
-                        icon={<ArrowDownUp size={16} />}
+                        icon={
+                            <FlipGlyph turn={turn}>
+                                <ArrowDownUp size={20} />
+                            </FlipGlyph>
+                        }
                     />
                 </Horizontal>
             </Horizontal>
 
-            <Panel flow='column' gap={2}>
-                <SectionHeader title={T('Dashboard.Swap.Pay')}>
-                    {!isNativeAsset(from) && fromBalance !== undefined && (
-                        <Button
-                            variant='muted'
-                            size='small'
-                            disabled={pending}
-                            onClick={() => {
-                                setAmount(formatUnits(fromBalance, from.decimals));
+            <FlipPair
+                turn={turn}
+                first={
+                    <Panel flow='column' gap={2}>
+                        <SectionHeader title={T('Dashboard.Swap.Pay')}>
+                            {!isNativeAsset(from) && fromBalance !== undefined && (
+                                <Button
+                                    variant='muted'
+                                    size='small'
+                                    disabled={pending}
+                                    onClick={() => {
+                                        setAmount(formatUnits(fromBalance, from.decimals));
+                                    }}
+                                    text={T('Dashboard.Send.Max', trimAmount(formatUnits(fromBalance, from.decimals)))}
+                                />
+                            )}
+                        </SectionHeader>
+
+                        <AssetPick
+                            label={T('Dashboard.Swap.Pay')}
+                            assets={assets}
+                            chosen={from}
+                            balances={balances}
+                            onPick={(asset) => {
+                                onPick('from', asset);
                             }}
-                            text={T('Dashboard.Send.Max', trimAmount(formatUnits(fromBalance, from.decimals)))}
                         />
-                    )}
-                </SectionHeader>
 
-                <AssetPick
-                    label={T('Dashboard.Swap.Pay')}
-                    assets={assets}
-                    chosen={from}
-                    balances={balances}
-                    onPick={(asset) => {
-                        onPick('from', asset);
-                    }}
-                />
+                        <TextField
+                            value={amount}
+                            dir='ltr'
+                            inputMode='decimal'
+                            placeholder='0.0'
+                            disabled={pending}
+                            onValue={(value) => {
+                                setAmount(latinDigits(value));
+                                setStep('form');
+                            }}
+                            mono
+                        />
+                    </Panel>
+                }
+                second={
+                    <Panel flow='column' gap={2}>
+                        <Text text={T('Dashboard.Swap.Receive')} />
 
-                <TextField
-                    value={amount}
-                    dir='ltr'
-                    inputMode='decimal'
-                    placeholder='0.0'
-                    disabled={pending}
-                    onValue={(value) => {
-                        setAmount(latinDigits(value));
-                        setStep('form');
-                    }}
-                    mono
-                />
-            </Panel>
+                        <AssetPick
+                            label={T('Dashboard.Swap.Receive')}
+                            assets={assets}
+                            chosen={to}
+                            balances={balances}
+                            onPick={(asset) => {
+                                onPick('to', asset);
+                            }}
+                        />
 
-            <Panel flow='column' gap={2}>
-                <Text text={T('Dashboard.Swap.Receive')} />
-
-                <AssetPick
-                    label={T('Dashboard.Swap.Receive')}
-                    assets={assets}
-                    chosen={to}
-                    balances={balances}
-                    onPick={(asset) => {
-                        onPick('to', asset);
-                    }}
-                />
-
-                <Text variant='title' dir='ltr' mono truncate text={`${out()} ${to.symbol}`} />
-            </Panel>
+                        <Text variant='title' dir='ltr' mono truncate text={`${out()} ${to.symbol}`} />
+                    </Panel>
+                }
+            />
 
             <Alert variant='warning' textAlign='start' text={online ? notice() : T('Dashboard.Send.Offline')} />
 

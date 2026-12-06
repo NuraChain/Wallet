@@ -1,9 +1,6 @@
 import { RouterProvider } from 'react-router';
 import { createRoot } from 'react-dom/client';
 
-import ErrorBoundary from './layout/boundary';
-import { MouseMenuView, MouseView } from './ui/mouse';
-
 import { router } from './router';
 import { initTheme } from './utility/theme';
 import { initInsets } from './utility/inset';
@@ -11,7 +8,6 @@ import { startDeepLinks } from './core/deeplink';
 import { initNetwork } from './core/network';
 import { platform } from './platform';
 import { runBack } from './utility/back';
-import { readMouseIcon, readMouseOpacity } from './core/mouse';
 import { initLanguage, preloadLanguageFlags } from './utility/language';
 
 import './assets/style.css';
@@ -39,45 +35,30 @@ document.addEventListener('contextmenu', (event) => {
 });
 
 const startup = async () => {
-    // Read by style.css's `ios:` variant, which sizes controls for iOS.
-    document.documentElement.dataset.host = platform.host();
+        // Read by style.css's `ios:` variant, which sizes controls for iOS.
+        document.documentElement.dataset.host = platform.host();
 
-    initInsets();
+        initInsets();
 
-    void preloadLanguageFlags();
+        void preloadLanguageFlags();
 
-    const results = await Promise.allSettled([initTheme(), initLanguage(), initNetwork()]);
+        const results = await Promise.allSettled([initTheme(), initLanguage(), initNetwork()]);
 
-    for (const result of results) {
-        if (result.status === 'rejected') {
-            // oxlint-disable-next-line no-console
-            console.error('[startup]', result.reason);
+        for (const result of results) {
+            if (result.status === 'rejected') {
+                // oxlint-disable-next-line no-console
+                console.error('[startup]', result.reason);
+            }
         }
-    }
-};
+    },
+    rootElement = document.querySelector('#root');
 
-const rootElement = document.querySelector('#root');
-const mouseElement = document.querySelector('#mouse');
-
-// The desktop mouse's own webview loads this page for the mouse alone: no router, no startup.
-const mouseHash = /^#mouse=(?<opacity>[\d.]+)(?:&icon=(?<icon>[a-z]+))?$/u.exec(location.hash);
-
-if (mouseHash !== null && mouseElement !== null) {
-    createRoot(mouseElement).render(<MouseView opacity={readMouseOpacity(mouseHash.groups?.opacity)} icon={readMouseIcon(mouseHash.groups?.icon)} />);
-} else if (location.hash === '#mouse-menu' && mouseElement !== null) {
-    createRoot(mouseElement).render(<MouseMenuView />);
-} else if (rootElement) {
+if (rootElement) {
     await startup();
 
     startDeepLinks();
 
     platform.backButton(runBack);
 
-    const application = (
-        <ErrorBoundary>
-            <RouterProvider router={router} />
-        </ErrorBoundary>
-    );
-
-    createRoot(rootElement).render(application);
+    createRoot(rootElement).render(<RouterProvider router={router} />);
 }

@@ -11,20 +11,10 @@
             "Maximize": "Maximize",
             "Close": "Close"
         },
-        "Failure": {
-            "Title": "Nura Wallet could not start",
-            "Message": "Your wallet is still on this device. Reloading usually clears this.",
-            "Reload": "Reload",
-            "Home": "Start over"
-        },
         "Close": "Close",
         "Field": {
             "ShowPassword": "Show password",
             "HidePassword": "Hide password"
-        },
-        "Missing": {
-            "Title": "This screen does not exist",
-            "Message": "Nothing was lost. Your wallet is still on this device."
         },
         "Cancel": "Cancel",
         "Remove": "Remove",
@@ -117,12 +107,6 @@
             "Browser": "Browser",
             "Search": "Search",
             "Swap": "Swap"
-        },
-        "Mouse": {
-            "Title": "Wallet Mouse",
-            "Opacity": "Opacity",
-            "Full": "Full screen",
-            "Exit": "Exit full screen"
         },
         "Offline": {
             "Title": "No internet connection",
@@ -276,6 +260,8 @@
         "Browser": {
             "Title": "Browser",
             "Placeholder": "Search or enter address",
+            "Start": "Start browsing",
+            "More": "More",
             "TabEmpty": "New tab",
             "TabClose": "Close tab",
             "TabNew": "New tab",
@@ -287,16 +273,11 @@
             "FavoriteEdit": "Edit favorite",
             "FavoriteRemove": "Remove favorite",
             "FavoriteEmpty": "Sites you keep will be listed here.",
-            "Recent": "History",
-            "RecentEmpty": "Sites you open will be listed here.",
             "Settings": "Browser settings",
             "View": "Page layout",
             "ViewMobile": "Mobile",
             "ViewDesktop": "Desktop",
             "ViewNote": "Desktop asks sites for their full layout. It applies to the next page you open.",
-            "History": "Visited sites",
-            "HistoryCount": "%s kept on this device",
-            "Clear": "Clear",
             "Cache": "Cached site icons",
             "CacheSize": "%s icons, %s",
             "CacheClear": "Clear cache",

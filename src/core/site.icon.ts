@@ -2,133 +2,113 @@ import { imageCache } from './image';
 import { httpRequest } from './request';
 import { clearUnder, prune, readRaw, writeRaw } from './cache.store';
 
-const prefix = 'site-icon/v1/';
-
-const day = 24 * 60 * 60 * 1000;
-
-const lifetime = 7 * day;
-
-const emptyLifetime = day;
-
-const maxHosts = 200;
-
-const maxHtmlBytes = 512 * 1024;
-
-/** Smaller icons look soft in a 32px slot, so they are only a fallback. */
-const usableSize = 32;
+const prefix = 'site-icon/v1/',
+    day = 24 * 60 * 60 * 1000,
+    lifetime = 7 * day,
+    emptyLifetime = day,
+    maxHosts = 200,
+    maxHtmlBytes = 512 * 1024,
+    /** Smaller icons look soft in a 32px slot, so they are only a fallback. */
+    usableSize = 32;
 
 interface Found {
     icon: string;
     at: number;
 }
 
-const pending = new Map<string, Promise<string>>();
+const pending = new Map<string, Promise<string>>(),
+    originOf = (url: string) => {
+        try {
+            return new URL(url).origin;
+        } catch {
+            return '';
+        }
+    },
+    absolute = (href: string, base: string) => {
+        try {
+            return new URL(href, base).href;
+        } catch {
+            return '';
+        }
+    },
+    parse = (raw: string): Found | undefined => {
+        try {
+            // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+            const parsed = JSON.parse(raw) as Found;
 
-const originOf = (url: string) => {
-    try {
-        return new URL(url).origin;
-    } catch {
-        return '';
-    }
-};
+            if (typeof parsed?.icon !== 'string' || typeof parsed.at !== 'number') {
+                return undefined;
+            }
 
-const absolute = (href: string, base: string) => {
-    try {
-        return new URL(href, base).href;
-    } catch {
-        return '';
-    }
-};
-
-const parse = (raw: string): Found | undefined => {
-    try {
-        // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const parsed = JSON.parse(raw) as Found;
-
-        if (typeof parsed?.icon !== 'string' || typeof parsed.at !== 'number') {
+            return parsed;
+        } catch {
             return undefined;
         }
+    },
+    read = (origin: string) => {
+        const raw = readRaw('local', `${prefix}${origin}`);
 
-        return parsed;
-    } catch {
-        return undefined;
-    }
-};
+        return raw === undefined ? undefined : parse(raw);
+    },
+    write = (origin: string, icon: string) => {
+        writeRaw('local', `${prefix}${origin}`, JSON.stringify({ at: Date.now(), icon }));
 
-const read = (origin: string) => {
-    const raw = readRaw('local', `${prefix}${origin}`);
+        prune('local', prefix, maxHosts, (raw) => parse(raw)?.at ?? 0);
+    },
+    fresh = (held: Found) => Date.now() - held.at < (held.icon.length > 0 ? lifetime : emptyLifetime),
+    sizeOf = (sizes: string) => Math.max(0, ...[...sizes.matchAll(/(?<edge>\d+)x\d+/giu)].map((match) => Number(match.groups?.edge ?? 0))),
+    /** Smallest size that still reads well first, then anything larger, then the sizes nobody declared. */
+    preference = (size: number) => (size >= usableSize ? size : usableSize * 1000 - size),
+    declared = async (origin: string) => {
+        try {
+            const response = await httpRequest(origin, { redirect: 'follow' });
 
-    return raw === undefined ? undefined : parse(raw);
-};
+            if (!response.ok || !(response.headers.get('content-type') ?? '').toLowerCase().includes('html')) {
+                return [];
+            }
 
-const write = (origin: string, icon: string) => {
-    writeRaw('local', `${prefix}${origin}`, JSON.stringify({ icon, at: Date.now() }));
+            const html = (await response.text()).slice(0, maxHtmlBytes),
+                // DOMParser builds an inert document, so a hostile page's markup never runs here.
+                parsed = new DOMParser().parseFromString(html, 'text/html'),
+                base = response.url.length > 0 ? response.url : origin,
+                links = [...parsed.querySelectorAll('link[rel][href]')]
+                    .filter((link) => /(?:^|\s)(?:shortcut\s+)?(?:icon|apple-touch-icon)(?:\s|$)/iu.test(link.getAttribute('rel') ?? ''))
+                    .map((link) => ({
+                        href: absolute(link.getAttribute('href') ?? '', base),
+                        rank: preference(sizeOf(link.getAttribute('sizes') ?? ''))
+                    }))
+                    .filter((item) => item.href.length > 0)
+                    .sort((left, right) => left.rank - right.rank);
 
-    prune('local', prefix, maxHosts, (raw) => parse(raw)?.at ?? 0);
-};
-
-const fresh = (held: Found) => Date.now() - held.at < (held.icon.length > 0 ? lifetime : emptyLifetime);
-
-const sizeOf = (sizes: string) => Math.max(0, ...[...sizes.matchAll(/(?<edge>\d+)x\d+/giu)].map((match) => Number(match.groups?.edge ?? 0)));
-
-/** Smallest size that still reads well first, then anything larger, then the sizes nobody declared. */
-const preference = (size: number) => (size >= usableSize ? size : usableSize * 1000 - size);
-
-const declared = async (origin: string) => {
-    try {
-        const response = await httpRequest(origin, { redirect: 'follow' });
-
-        if (!response.ok || !(response.headers.get('content-type') ?? '').toLowerCase().includes('html')) {
+            return [...new Set(links.map((item) => item.href))];
+        } catch {
             return [];
         }
+    },
+    firstUsable = async (candidates: string[]) => {
+        for (const candidate of candidates) {
+            // oxlint-disable-next-line no-await-in-loop
+            const object = await imageCache.get(candidate, 'unknown');
 
-        const html = (await response.text()).slice(0, maxHtmlBytes);
-
-        // DOMParser builds an inert document, so a hostile page's markup never runs here.
-        const parsed = new DOMParser().parseFromString(html, 'text/html');
-
-        const base = response.url.length > 0 ? response.url : origin;
-
-        const links = [...parsed.querySelectorAll('link[rel][href]')]
-            .filter((link) => /(?:^|\s)(?:shortcut\s+)?(?:icon|apple-touch-icon)(?:\s|$)/iu.test(link.getAttribute('rel') ?? ''))
-            .map((link) => ({
-                href: absolute(link.getAttribute('href') ?? '', base),
-                rank: preference(sizeOf(link.getAttribute('sizes') ?? ''))
-            }))
-            .filter((item) => item.href.length > 0)
-            .sort((left, right) => left.rank - right.rank);
-
-        return [...new Set(links.map((item) => item.href))];
-    } catch {
-        return [];
-    }
-};
-
-const firstUsable = async (candidates: string[]) => {
-    for (const candidate of candidates) {
-        // oxlint-disable-next-line no-await-in-loop
-        const object = await imageCache.get(candidate, 'unknown');
-
-        if (object.length > 0) {
-            return candidate;
+            if (object.length > 0) {
+                return candidate;
+            }
         }
-    }
 
-    return '';
-};
+        return '';
+    },
+    discover = async (origin: string) => {
+        // /favicon.ico first; the page is read for a declared icon only when that is missing.
+        const direct = await firstUsable([`${origin}/favicon.ico`]);
 
-const discover = async (origin: string) => {
-    // /favicon.ico first; the page is read for a declared icon only when that is missing.
-    const direct = await firstUsable([`${origin}/favicon.ico`]);
+        if (direct.length > 0) {
+            return direct;
+        }
 
-    if (direct.length > 0) {
-        return direct;
-    }
+        return firstUsable(await declared(origin));
+    };
 
-    return firstUsable(await declared(origin));
-};
-
-/** Resolved once per origin and remembered: the lookup can cost a page fetch, and every favourite, tab and history row asks. */
+/** Resolved once per origin and remembered: the lookup can cost a page fetch, and every favourite and tab asks. */
 export const resolveSiteIcon = async (url: string): Promise<string> => {
     const origin = originOf(url);
 
