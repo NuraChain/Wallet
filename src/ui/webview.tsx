@@ -464,7 +464,7 @@ export default function WebFrame({
 
                     <Text text={T('Dashboard.Browser.Loading')} />
 
-                    <ProgressBar key={`${url}-${reload}`} look='track' />
+                    <ProgressBar key={`${url}-${reload}`} />
                 </div>
             )}
         </div>

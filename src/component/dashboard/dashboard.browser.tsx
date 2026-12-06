@@ -40,7 +40,6 @@ import { useHasStatusBar } from '../../hook/platform';
 import type { Network } from '../../type/network';
 import type { BrowserFavorite, BrowserState, BrowserTab, BrowserView } from '../../type/browser';
 import Text from '../../ui/text';
-import { LoadStrip } from '../../ui/progress';
 
 // Only where a page stays loaded while hidden: desktop's child webviews and Android's bridge that holds several tabs.
 const keepsPages = () => nativeHoldsTabs() || (getNativeBrowser() === undefined && ['windows', 'macos', 'linux'].includes(getPlatform()));
@@ -395,9 +394,6 @@ export default function DashboardBrowser({
                     icon={<Ellipsis />}
                 />
             </GlassBar>
-
-            {/* One per tab, since it remembers how far the load it is showing has got. */}
-            <LoadStrip key={tab.id} loading={state !== undefined && state.loading} progress={state?.progress ?? 0} />
 
             <WebCard>
                 {tabs.map((item) => {
