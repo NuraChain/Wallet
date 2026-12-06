@@ -1,4 +1,4 @@
-import { ArrowRight, House, Monitor, Smartphone, Trash } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Monitor, Smartphone, Trash } from 'lucide-react';
 
 import Text from '../../ui/text';
 import Button from '../../ui/button';
@@ -51,29 +51,27 @@ export default function DashboardBrowserSettings({
     onClear: () => void;
     onClearCache: () => void;
     onDisconnect: () => void;
-    /** The open page's own steps, which the bar over it has no room for; undefined on the start page. */
-    page?: { canForward: boolean; onForward: () => void; onHome: () => void };
+    /** The page's own steps, which the bar has no room for. */
+    page: { canBack: boolean; canForward: boolean; onBack: () => void; onForward: () => void };
     onClose: () => void;
 }) {
     return (
         <Modal scroll onClose={onClose}>
             <ModalHeader title={T('Dashboard.Browser.Settings')} onClose={onClose} />
 
-            {page !== undefined && (
-                <Horizontal gap={2} even>
-                    <Button variant='muted' size='action' disabled={!page.canForward} onClick={page.onForward}>
-                        <ArrowRight size={16} className='shrink-0 rtl:rotate-180' />
+            <Horizontal gap={2} even>
+                <Button variant='muted' size='action' disabled={!page.canBack} onClick={page.onBack}>
+                    <ArrowLeft size={16} className='shrink-0 rtl:rotate-180' />
 
-                        {T('Dashboard.Browser.Forward')}
-                    </Button>
+                    {T('Dashboard.Browser.Back')}
+                </Button>
 
-                    <Button variant='muted' size='action' onClick={page.onHome}>
-                        <House size={16} className='shrink-0' />
+                <Button variant='muted' size='action' disabled={!page.canForward} onClick={page.onForward}>
+                    <ArrowRight size={16} className='shrink-0 rtl:rotate-180' />
 
-                        {T('Dashboard.Browser.Home')}
-                    </Button>
-                </Horizontal>
-            )}
+                    {T('Dashboard.Browser.Forward')}
+                </Button>
+            </Horizontal>
 
             <SectionHeader title={T('Dashboard.Browser.View')} />
 

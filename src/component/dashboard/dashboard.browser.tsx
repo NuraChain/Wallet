@@ -1,6 +1,6 @@
 import config from '../../config';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Ellipsis, Lock, RotateCw, Search, TriangleAlert } from 'lucide-react';
+import { Ellipsis, House, Lock, RotateCw, Search, TriangleAlert, Wallet } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 
 import WebFrame, { WebCard } from '../../ui/webview';
@@ -362,16 +362,11 @@ export default function DashboardBrowser({
     return (
         <GlassStage tint={tint.length > 0 ? tint : undefined}>
             <GlassBar theme={barTheme}>
+                {/* Home from a page; on the start page, which is home already, the way back to the wallet. */}
                 <GlassButton
-                    title={canBack ? T('Dashboard.Browser.Back') : T('Dashboard.Browser.Exit')}
-                    onClick={() => {
-                        if (canBack) {
-                            onStep(-1);
-                        } else {
-                            onExit();
-                        }
-                    }}
-                    icon={<ChevronLeft className='rtl:rotate-180' />}
+                    title={start ? T('Dashboard.Browser.Exit') : T('Dashboard.Browser.Home')}
+                    onClick={start ? onExit : onHome}
+                    icon={start ? <Wallet /> : <House />}
                 />
 
                 {!start && current.length > 0 && (
@@ -482,21 +477,18 @@ export default function DashboardBrowser({
                         onClear={onClear}
                         onClearCache={onClearCache}
                         onDisconnect={onDisconnect}
-                        page={
-                            start
-                                ? undefined
-                                : {
-                                      canForward,
-                                      onForward: () => {
-                                          setSettings(false);
-                                          onStep(1);
-                                      },
-                                      onHome: () => {
-                                          setSettings(false);
-                                          onHome();
-                                      }
-                                  }
-                        }
+                        page={{
+                            canBack,
+                            canForward: !start && canForward,
+                            onBack: () => {
+                                setSettings(false);
+                                onStep(-1);
+                            },
+                            onForward: () => {
+                                setSettings(false);
+                                onStep(1);
+                            }
+                        }}
                         onClose={() => {
                             setSettings(false);
                         }}
