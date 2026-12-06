@@ -99,9 +99,9 @@ export default function IntroPage() {
                             <IntroSlide key={slide.header}>
                                 <slide.art />
 
-                                <Text as='h1' variant='title' align='center' scaleUp text={T(slide.header)} />
+                                <Text as='h1' variant='heading' align='center' text={T(slide.header)} />
 
-                                <Text as='p' variant='caption' maxWidth='sm' align='center' scaleUp text={T(slide.message)} />
+                                <Text as='p' variant='bodyMuted' maxWidth='sm' align='center' scaleUp text={T(slide.message)} />
                             </IntroSlide>
                         ))}
                     </IntroSlides>
