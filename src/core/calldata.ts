@@ -14,22 +14,21 @@ interface Known {
     approval: boolean;
 }
 
-const abi: Record<string, Known> = {};
+const abi: Record<string, Known> = {},
+    register = (signature: string, detail: Omit<Known, 'name' | 'types'>) => {
+        const open = signature.indexOf('(');
 
-const register = (signature: string, detail: Omit<Known, 'name' | 'types'>) => {
-    const open = signature.indexOf('(');
-
-    abi[ethers.id(signature).slice(0, 10)] = {
-        name: signature.slice(0, open),
-        types: signature.slice(open + 1, -1).split(','),
-        ...detail
+        abi[ethers.id(signature).slice(0, 10)] = {
+            name: signature.slice(0, open),
+            types: signature.slice(open + 1, -1).split(','),
+            ...detail
+        };
     };
-};
 
-register('approve(address,uint256)', { spender: 0, amount: 1, approval: true });
-register('setApprovalForAll(address,bool)', { spender: 0, approval: true });
-register('increaseAllowance(address,uint256)', { spender: 0, amount: 1, approval: true });
-register('transfer(address,uint256)', { recipient: 0, amount: 1, approval: false });
+register('approve(address,uint256)', { amount: 1, approval: true, spender: 0 });
+register('setApprovalForAll(address,bool)', { approval: true, spender: 0 });
+register('increaseAllowance(address,uint256)', { amount: 1, approval: true, spender: 0 });
+register('transfer(address,uint256)', { amount: 1, approval: false, recipient: 0 });
 register('transferFrom(address,address,uint256)', { amount: 2, approval: false });
 
 export const readCalldata = (data: string): CallSummary | undefined => {
@@ -37,49 +36,43 @@ export const readCalldata = (data: string): CallSummary | undefined => {
         return undefined;
     }
 
-    const selector = data.slice(0, 10).toLowerCase();
-    const bytes = (data.length - 2) / 2;
-    const known = abi[selector];
-
-    const plain = {
-        selector,
-        method: known?.name ?? '',
-        bytes,
-        approval: known?.approval ?? false,
-        spender: '',
-        recipient: '',
-        unlimited: false,
-        revoke: false
-    };
+    const selector = data.slice(0, 10).toLowerCase(),
+        bytes = (data.length - 2) / 2,
+        known = abi[selector],
+        plain = {
+            approval: known?.approval ?? false,
+            bytes,
+            method: known?.name ?? '',
+            recipient: '',
+            revoke: false,
+            selector,
+            spender: '',
+            unlimited: false
+        };
 
     if (known === undefined) {
         return plain;
     }
 
     try {
-        const args = ethers.AbiCoder.defaultAbiCoder().decode(known.types, `0x${data.slice(10)}`);
-
-        const spender = known.spender === undefined ? '' : String(args[known.spender]);
-        const recipient = known.recipient === undefined ? '' : String(args[known.recipient]);
-
-        // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const amount = known.amount === undefined ? undefined : (args[known.amount] as bigint);
-
-        const flagAt = known.types.indexOf('bool');
-        const blanket = flagAt !== -1 && args[flagAt] === true;
-
-        const revoke = (known.name === 'approve' && amount === 0n) || (known.name === 'setApprovalForAll' && !blanket);
-
-        const approval = known.approval && !revoke;
+        const args = ethers.AbiCoder.defaultAbiCoder().decode(known.types, `0x${data.slice(10)}`),
+            spender = known.spender === undefined ? '' : String(args[known.spender]),
+            recipient = known.recipient === undefined ? '' : String(args[known.recipient]),
+            // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+            amount = known.amount === undefined ? undefined : (args[known.amount] as bigint),
+            flagAt = known.types.indexOf('bool'),
+            blanket = flagAt !== -1 && args[flagAt] === true,
+            revoke = (known.name === 'approve' && amount === 0n) || (known.name === 'setApprovalForAll' && !blanket),
+            approval = known.approval && !revoke;
 
         return {
             ...plain,
-            approval,
-            spender,
-            recipient,
             amount,
-            unlimited: approval && (blanket || (amount !== undefined && amount >= unlimitedFloor)),
-            revoke
+            approval,
+            recipient,
+            revoke,
+            spender,
+            unlimited: approval && (blanket || (amount !== undefined && amount >= unlimitedFloor))
         };
     } catch {
         // The selector is known even though the payload does not decode, so say that much.

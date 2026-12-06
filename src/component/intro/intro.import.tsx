@@ -21,111 +21,104 @@ import { enterPhrase, phraseLengths, resizePhrase } from '../../core/phrase';
 import type { VaultKind } from '../../type/wallet';
 
 const methodList: { kind: VaultKind; label: string }[] = [
-    { kind: 'mnemonic', label: 'Intro.ImportWallet.MethodPhrase' },
-    { kind: 'privateKey', label: 'Intro.ImportWallet.MethodKey' }
-];
-
-const blank = () => resizePhrase([], 12);
+        { kind: 'mnemonic', label: 'Intro.ImportWallet.MethodPhrase' },
+        { kind: 'privateKey', label: 'Intro.ImportWallet.MethodKey' }
+    ],
+    blank = () => resizePhrase([], 12);
 
 export default function IntroImport({ onClose }: { onClose: () => void }) {
-    const navigate = useNavigate();
+    const navigate = useNavigate(),
+        [hash, setHash] = useState(''),
+        [error, setError] = useState(''),
+        [words, setWords] = useState(blank),
+        [secret, setSecret] = useState(''),
+        [method, setMethod] = useState<VaultKind>('mnemonic'),
+        [password, setPassword] = useState(''),
+        [proceed, setProceed] = useState(false),
+        [importing, setImporting] = useState(false),
+        onSubmit1 = async (chosen: string) => {
+            const hash2 = await passwordHash(chosen);
 
-    const [hash, setHash] = useState('');
-    const [error, setError] = useState('');
-    const [words, setWords] = useState(blank);
-    const [secret, setSecret] = useState('');
-    const [method, setMethod] = useState<VaultKind>('mnemonic');
-    const [password, setPassword] = useState('');
-    const [proceed, setProceed] = useState(false);
-    const [importing, setImporting] = useState(false);
+            setHash(hash2);
 
-    const onSubmit1 = async (chosen: string) => {
-        const hash2 = await passwordHash(chosen);
+            setPassword(chosen);
 
-        setHash(hash2);
+            setProceed(true);
+        },
+        onMethod = (kind: VaultKind) => {
+            setMethod(kind);
+            setSecret('');
+            setWords(blank());
+            setError('');
+        },
+        onWord = (index: number, text: string) => {
+            const next = enterPhrase(words, index, text);
 
-        setPassword(chosen);
+            if (next === undefined) {
+                setError(T('Intro.ImportWallet.ErrorWordCount'));
 
-        setProceed(true);
-    };
-
-    const onMethod = (kind: VaultKind) => {
-        setMethod(kind);
-        setSecret('');
-        setWords(blank());
-        setError('');
-    };
-
-    const onWord = (index: number, text: string) => {
-        const next = enterPhrase(words, index, text);
-
-        if (next === undefined) {
-            setError(T('Intro.ImportWallet.ErrorWordCount'));
-
-            return;
-        }
-
-        setWords(next);
-        setError('');
-    };
-
-    const validate = () => {
-        if (method === 'privateKey') {
-            const entered = secret.trim();
-
-            if (!WalletManager.ValidatePrivateKey(entered)) {
-                setError(T('Intro.ImportWallet.ErrorInvalidKey'));
-
-                return undefined;
+                return;
             }
 
-            return WalletManager.FromPrivateKey(entered).retrieve().Private;
-        }
+            setWords(next);
+            setError('');
+        },
+        validate = () => {
+            if (method === 'privateKey') {
+                const entered = secret.trim();
 
-        if (words.some((word) => word.length === 0)) {
-            setError(T('Intro.ImportWallet.ErrorMissingWords'));
+                if (!WalletManager.ValidatePrivateKey(entered)) {
+                    setError(T('Intro.ImportWallet.ErrorInvalidKey'));
 
-            return undefined;
-        }
+                    return;
+                }
 
-        const phrase = words.join(' ');
+                return WalletManager.FromPrivateKey(entered).retrieve().Private;
+            }
 
-        if (!Mnemonic.isValidMnemonic(phrase.normalize('NFKD'))) {
-            setError(T('Intro.ImportWallet.ErrorInvalidLength'));
+            if (words.some((word) => word.length === 0)) {
+                setError(T('Intro.ImportWallet.ErrorMissingWords'));
 
-            return undefined;
-        }
+                return;
+            }
 
-        return phrase;
-    };
+            const phrase = words.join(' ');
 
-    const onSubmit2 = async () => {
-        if (importing) {
-            return;
-        }
+            if (!Mnemonic.isValidMnemonic(phrase.normalize('NFKD'))) {
+                setError(T('Intro.ImportWallet.ErrorInvalidLength'));
 
-        const stored = validate();
+                return;
+            }
 
-        if (stored === undefined) {
-            return;
-        }
+            return phrase;
+        },
+        onSubmit2 = async () => {
+            if (importing) {
+                return;
+            }
 
-        setImporting(true);
+            const stored = validate();
 
-        try {
-            await setValueEncrypted('Wallet.Mnemonic', stored, password);
+            if (stored === undefined) {
+                return;
+            }
 
-            await setValue('Wallet.Password', hash);
+            setImporting(true);
 
-            unlockSession({ kind: method, secret: stored });
+            try {
+                await setValueEncrypted('Wallet.Mnemonic', stored, password);
 
-            await navigate('/dashboard', { replace: true });
-        } catch {
-            setError(T('Intro.ImportWallet.ErrorGenerate'));
-        } finally {
-            setImporting(false);
-        }
-    };
+                await setValue('Wallet.Password', hash);
+
+                unlockSession({ kind: method, secret: stored });
+
+                await navigate('/dashboard', { replace: true });
+            } catch {
+                setError(T('Intro.ImportWallet.ErrorGenerate'));
+            } finally {
+                setImporting(false);
+            }
+        };
 
     return (
         <Sheet onClose={onClose}>

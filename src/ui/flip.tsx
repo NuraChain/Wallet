@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { animate, motion } from 'motion/react';
 
 import { duration, ease } from './motion';
@@ -10,9 +11,9 @@ const cross = { duration: duration.surface, ease: ease.out };
  * the time this runs, so each box starts where the other one stood and slides home, and the pair seem to pass each other.
  */
 export function FlipPair({ turn, first, second }: { turn: number; first: ReactNode; second: ReactNode }) {
-    const top = useRef<HTMLDivElement>(null);
-    const bottom = useRef<HTMLDivElement>(null);
-    const seen = useRef(turn);
+    const top = useRef<HTMLDivElement>(null),
+        bottom = useRef<HTMLDivElement>(null),
+        seen = useRef(turn);
 
     useLayoutEffect(() => {
         if (turn === seen.current || top.current === null || bottom.current === null) {

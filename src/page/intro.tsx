@@ -1,6 +1,8 @@
 import { AnimatePresence } from 'motion/react';
-import { Download, Globe, Moon, CirclePlus, Sun, ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react';
-import { useCallback, useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronRight, CirclePlus, Download, Globe, Moon, Sun } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import Text from '../ui/text';
 import Alert from '../ui/alert';
@@ -15,51 +17,47 @@ import { Vertical } from '../ui/stack';
 
 import { takeErased } from '../core/erase';
 import { getTheme, setTheme } from '../utility/theme';
-import { getDirection, getLanguage, T } from '../utility/language';
+import { T, getDirection, getLanguage } from '../utility/language';
 import { IntroArtConnect, IntroArtDecentralized, IntroArtSecure } from '../ui/intro.art';
 
 import { IntroBar, IntroSlide, Screen } from '../ui/screen';
 
 const slideMap = [
-    {
-        art: IntroArtConnect,
-        header: 'Intro.Connect.Header',
-        message: 'Intro.Connect.Message'
-    },
-    {
-        art: IntroArtDecentralized,
-        header: 'Intro.Decentralized.Header',
-        message: 'Intro.Decentralized.Message'
-    },
-    {
-        art: IntroArtSecure,
-        header: 'Intro.Secure.Header',
-        message: 'Intro.Secure.Message'
-    }
-];
-
-const entryMap: { key: string; icon: LucideIcon; label: string; variant: 'primary' | 'normal'; page: (close: () => void) => ReactNode }[] = [
-    { key: 'create', icon: CirclePlus, label: 'Intro.Create', variant: 'primary', page: (close) => <IntroWallet onClose={close} /> },
-    { key: 'import', icon: Download, label: 'Intro.Import', variant: 'normal', page: (close) => <IntroImport onClose={close} /> }
-];
+        {
+            art: IntroArtConnect,
+            header: 'Intro.Connect.Header',
+            message: 'Intro.Connect.Message'
+        },
+        {
+            art: IntroArtDecentralized,
+            header: 'Intro.Decentralized.Header',
+            message: 'Intro.Decentralized.Message'
+        },
+        {
+            art: IntroArtSecure,
+            header: 'Intro.Secure.Header',
+            message: 'Intro.Secure.Message'
+        }
+    ],
+    entryMap: { key: string; icon: LucideIcon; label: string; variant: 'primary' | 'normal'; page: (close: () => void) => ReactNode }[] = [
+        { icon: CirclePlus, key: 'create', label: 'Intro.Create', page: (close) => <IntroWallet onClose={close} />, variant: 'primary' },
+        { icon: Download, key: 'import', label: 'Intro.Import', page: (close) => <IntroImport onClose={close} />, variant: 'normal' }
+    ];
 
 export default function IntroPage() {
-    const [subPage, setSubPage] = useState<ReactNode>();
-    const [theme, setThemeState] = useState(getTheme());
+    const [subPage, setSubPage] = useState<ReactNode>(),
+        [theme, setThemeState] = useState(getTheme()),
+        [deleted] = useState(takeErased),
+        onCloseSub = useCallback(() => {
+            setSubPage(undefined);
+        }, []),
+        toggleTheme = useCallback(() => {
+            const next = getTheme() === 'light' ? 'dark' : 'light';
 
-    const [deleted] = useState(takeErased);
+            setThemeState(next);
 
-    const onCloseSub = useCallback(() => {
-        setSubPage(undefined);
-    }, []);
-
-    const toggleTheme = useCallback(() => {
-        const next = getTheme() === 'light' ? 'dark' : 'light';
-
-        setThemeState(next);
-
-        void setTheme(next);
-    }, []);
+            void setTheme(next);
+        }, []);
 
     return (
         <Screen enter='rise'>

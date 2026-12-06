@@ -7,7 +7,7 @@ export const useClipboard = (reset = 1400) => {
 
     useEffect(() => {
         if (state === 'idle' || reset <= 0) {
-            return undefined;
+            return;
         }
 
         const timer = setTimeout(() => {
@@ -29,5 +29,5 @@ export const useClipboard = (reset = 1400) => {
         }
     };
 
-    return { state, copy };
+    return { copy, state };
 };

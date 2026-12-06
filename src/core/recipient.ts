@@ -1,21 +1,18 @@
 import { getAddress, isAddress } from 'ethers';
 
 /* An EIP-681 payment request; the target is taken only as a hex address, never a name to look up. */
-const request = /^ethereum:(?:pay-)?(?<target>0x[0-9a-f]{40})(?:@(?<chain>\d+))?(?:\/(?<call>[^?]*))?(?:\?(?<query>.*))?$/iu;
-
-const plain = /^0x[0-9a-f]{40}$/iu;
-
-/* A mixed-case address that fails its checksum is refused, not repaired. */
-const checked = (value: string) => (plain.test(value) && isAddress(value) ? getAddress(value) : undefined);
+const plain = /^0x[0-9a-f]{40}$/iu,
+    request = /^ethereum:(?:pay-)?(?<target>0x[0-9a-f]{40})(?:@(?<chain>\d+))?(?:\/(?<call>[^?]*))?(?:\?(?<query>.*))?$/iu,
+    /* A mixed-case address that fails its checksum is refused, not repaired. */
+    checked = (value: string) => (plain.test(value) && isAddress(value) ? getAddress(value) : undefined);
 
 /**
  * For a token the target is its contract and the payee is the `address` parameter; reading the target would pay the contract.
  * Only `transfer` is read, and the caller decides what a `chainId` for another network is worth.
  */
 export const readRecipient = (text: string): { address: string; chainId?: number } | undefined => {
-    const value = text.trim();
-
-    const bare = checked(value);
+    const value = text.trim(),
+        bare = checked(value);
 
     if (bare !== undefined) {
         return { address: bare };
@@ -33,9 +30,8 @@ export const readRecipient = (text: string): { address: string; chainId?: number
         return undefined;
     }
 
-    const named = call === 'transfer' ? new URLSearchParams(parts.query ?? '').get('address') : parts.target;
-
-    const address = checked(named ?? '');
+    const named = call === 'transfer' ? new URLSearchParams(parts.query ?? '').get('address') : parts.target,
+        address = checked(named ?? '');
 
     // The target must still be a valid address when it is the token.
     if (address === undefined || checked(parts.target) === undefined) {

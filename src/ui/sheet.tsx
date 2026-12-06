@@ -14,9 +14,8 @@ import { Vertical } from './stack';
 import { transition } from './motion';
 
 export function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
-    const { panelRef } = useDialog(onClose);
-
-    const offscreen = 'translateY(-100%)';
+    const { panelRef } = useDialog(onClose),
+        offscreen = 'translateY(-100%)';
 
     return (
         <>

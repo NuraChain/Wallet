@@ -14,54 +14,52 @@ import { closeBrowserLayers } from '../../core/browser';
 import type { VaultKind } from '../../type/wallet';
 
 export default function DashboardDelete({ kind, onClose }: { kind: VaultKind; onClose: () => void }) {
-    const navigate = useNavigate();
+    const navigate = useNavigate(),
+        [error, setError] = useState(''),
+        [password, setPassword] = useState(''),
+        [isLoading, setIsLoading] = useState(false),
+        onConfirm = async () => {
+            // Enter in the field can ask again while the first answer is still being worked out.
+            if (isLoading) {
+                return;
+            }
 
-    const [error, setError] = useState('');
-    const [password, setPassword] = useState('');
-    const [isLoading, setIsLoading] = useState(false);
+            setError('');
 
-    const onConfirm = async () => {
-        // Enter in the field can ask again while the first answer is still being worked out.
-        if (isLoading) {
-            return;
-        }
+            if (password.trim().length === 0) {
+                setError(T('Dashboard.Delete.ErrorRequired'));
 
-        setError('');
+                return;
+            }
 
-        if (password.trim().length === 0) {
-            setError(T('Dashboard.Delete.ErrorRequired'));
+            setIsLoading(true);
 
-            return;
-        }
+            try {
+                const outcome = await passwordCheck(password);
 
-        setIsLoading(true);
+                if (outcome === 'missing') {
+                    lockSession();
 
-        try {
-            const outcome = await passwordCheck(password);
+                    await navigate('/intro', { replace: true });
 
-            if (outcome === 'missing') {
-                lockSession();
+                    return;
+                }
+
+                if (outcome === 'invalid') {
+                    setError(T('Dashboard.Delete.ErrorInvalid'));
+
+                    return;
+                }
+
+                closeBrowserLayers();
+
+                await eraseWallet();
 
                 await navigate('/intro', { replace: true });
-
-                return;
+            } finally {
+                setIsLoading(false);
             }
-
-            if (outcome === 'invalid') {
-                setError(T('Dashboard.Delete.ErrorInvalid'));
-
-                return;
-            }
-
-            closeBrowserLayers();
-
-            await eraseWallet();
-
-            await navigate('/intro', { replace: true });
-        } finally {
-            setIsLoading(false);
-        }
-    };
+        };
 
     return (
         <Modal scroll onClose={onClose}>

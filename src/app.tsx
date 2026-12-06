@@ -35,24 +35,23 @@ document.addEventListener('contextmenu', (event) => {
 });
 
 const startup = async () => {
-    // Read by style.css's `ios:` variant, which sizes controls for iOS.
-    document.documentElement.dataset.host = platform.host();
+        // Read by style.css's `ios:` variant, which sizes controls for iOS.
+        document.documentElement.dataset.host = platform.host();
 
-    initInsets();
+        initInsets();
 
-    void preloadLanguageFlags();
+        void preloadLanguageFlags();
 
-    const results = await Promise.allSettled([initTheme(), initLanguage(), initNetwork()]);
+        const results = await Promise.allSettled([initTheme(), initLanguage(), initNetwork()]);
 
-    for (const result of results) {
-        if (result.status === 'rejected') {
-            // oxlint-disable-next-line no-console
-            console.error('[startup]', result.reason);
+        for (const result of results) {
+            if (result.status === 'rejected') {
+                // oxlint-disable-next-line no-console
+                console.error('[startup]', result.reason);
+            }
         }
-    }
-};
-
-const rootElement = document.querySelector('#root');
+    },
+    rootElement = document.querySelector('#root');
 
 if (rootElement) {
     await startup();

@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { Glass } from 'glisse';
 
 import { cn } from '../utility/cn';
@@ -6,14 +7,13 @@ import { layer } from './container';
 import { surfacePanel } from './panel';
 import { useDismiss } from './dialog';
 
-const anchorMap = { below: 'inset-x-0 top-full mt-1', corner: 'inset-e-0 top-full mt-2' } as const;
-
-const lookMap = {
-    list: 'flex max-h-56 flex-col gap-1 overflow-y-auto',
-    note: 'w-56 p-3 text-start text-tiny text-txt-normal',
-    /** A short list of choices under a heading, wider than the chip that opens it. */
-    menu: 'flex w-48 flex-col gap-1'
-} as const;
+const anchorMap = { below: 'inset-x-0 top-full mt-1', corner: 'inset-e-0 top-full mt-2' } as const,
+    lookMap = {
+        list: 'flex max-h-56 flex-col gap-1 overflow-y-auto',
+        /** A short list of choices under a heading, wider than the chip that opens it. */
+        menu: 'flex w-48 flex-col gap-1',
+        note: 'w-56 p-3 text-start text-tiny text-txt-normal'
+    } as const;
 
 export default function Popover({
     open,
@@ -35,14 +35,14 @@ export default function Popover({
 }) {
     useDismiss(open, onClose);
 
-    const box = useRef<HTMLDivElement>(null);
-    const onOutside = useEffectEvent(onClose);
+    const box = useRef<HTMLDivElement>(null),
+        onOutside = useEffectEvent(onClose);
 
     // A press outside closes it and goes no further. A fixed backdrop cannot catch it: the dashboard slides its pages with a
     // transform, which holds `fixed` to the sliding track rather than to the screen, and the backdrop lay beside the page in view.
     useEffect(() => {
         if (!open) {
-            return undefined;
+            return;
         }
 
         const onClick = (event: MouseEvent) => {
@@ -66,7 +66,7 @@ export default function Popover({
     }, [open]);
 
     if (!open) {
-        return undefined;
+        return;
     }
 
     if (glass) {

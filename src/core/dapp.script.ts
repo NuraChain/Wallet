@@ -1,11 +1,11 @@
 import type { DappIdentity } from '../type/dapp';
 
 export const dappIdentity = (chainId: number, channel: 'native' | 'extension' = 'native'): DappIdentity => ({
-    name: 'Nura Wallet',
-    rdns: 'net.nurachain.wallet',
-    icon: __APP_ICON__,
     chainId: `0x${chainId.toString(16)}`,
-    channel
+    channel,
+    icon: __APP_ICON__,
+    name: 'Nura Wallet',
+    rdns: 'net.nurachain.wallet'
 });
 
 export const dappScript = (identity: DappIdentity) => `

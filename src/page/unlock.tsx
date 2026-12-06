@@ -26,98 +26,93 @@ export default function UnlockPage() {
         closeBrowserLayers();
     }, []);
 
-    const navigate = useNavigate();
+    const navigate = useNavigate(),
+        [error, setError] = useState(''),
+        [password, setPassword] = useState(''),
+        [showHint, setShowHint] = useState(false),
+        [isLoading, setIsLoading] = useState(false),
+        [biometric, setBiometric] = useState<BiometricKind | undefined>(undefined),
+        asked = useRef(false),
+        onUnlock = async () => {
+            // Enter in the field can ask again while the first answer is still being worked out.
+            if (isLoading) {
+                return;
+            }
 
-    const [error, setError] = useState('');
-    const [password, setPassword] = useState('');
-    const [showHint, setShowHint] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
-    const [biometric, setBiometric] = useState<BiometricKind | undefined>(undefined);
+            setError('');
 
-    const asked = useRef(false);
-
-    const onUnlock = async () => {
-        // Enter in the field can ask again while the first answer is still being worked out.
-        if (isLoading) {
-            return;
-        }
-
-        setError('');
-
-        if (password.trim().length === 0) {
-            setError(T('Unlock.ErrorRequired'));
-
-            return;
-        }
-
-        setIsLoading(true);
-
-        try {
-            const outcome = await passwordCheck(password);
-
-            if (outcome === 'missing') {
-                await navigate('/intro', { replace: true });
+            if (password.trim().length === 0) {
+                setError(T('Unlock.ErrorRequired'));
 
                 return;
             }
 
-            if (outcome === 'invalid') {
-                setError(T('Unlock.ErrorInvalid'));
+            setIsLoading(true);
 
-                return;
-            }
+            try {
+                const outcome = await passwordCheck(password);
 
-            const secret = await getValueEncrypted('Wallet.Mnemonic', password);
+                if (outcome === 'missing') {
+                    await navigate('/intro', { replace: true });
 
-            if (secret === undefined) {
-                setError(T('Unlock.ErrorMissing'));
+                    return;
+                }
 
-                return;
-            }
+                if (outcome === 'invalid') {
+                    setError(T('Unlock.ErrorInvalid'));
 
-            unlockSession(readVault(secret));
+                    return;
+                }
 
-            await navigate('/dashboard', { replace: true });
-        } catch {
-            setError(T('Unlock.ErrorMissing'));
-        } finally {
-            setIsLoading(false);
-        }
-    };
+                const secret = await getValueEncrypted('Wallet.Mnemonic', password);
 
-    // A cancel is quiet and leaves the button; a copy the device dropped takes the button away and says why.
-    const onBiometric = async () => {
-        if (isLoading) {
-            return;
-        }
+                if (secret === undefined) {
+                    setError(T('Unlock.ErrorMissing'));
 
-        setError('');
-        setIsLoading(true);
+                    return;
+                }
 
-        try {
-            const outcome = await unlockWithBiometric(T('Dashboard.Biometric.Prompt'));
+                unlockSession(readVault(secret));
 
-            if (outcome === 'ok') {
                 await navigate('/dashboard', { replace: true });
-
+            } catch {
+                setError(T('Unlock.ErrorMissing'));
+            } finally {
+                setIsLoading(false);
+            }
+        },
+        // A cancel is quiet and leaves the button; a copy the device dropped takes the button away and says why.
+        onBiometric = async () => {
+            if (isLoading) {
                 return;
             }
 
-            if (outcome === 'gone' || outcome === 'unavailable' || outcome === 'off') {
-                setBiometric(undefined);
-            }
+            setError('');
+            setIsLoading(true);
 
-            if (outcome === 'gone' || outcome === 'unavailable') {
-                setError(T('Unlock.BiometricGone'));
-            } else if (outcome === 'failed') {
-                setError(T('Unlock.BiometricFailed'));
-            }
-        } finally {
-            setIsLoading(false);
-        }
-    };
+            try {
+                const outcome = await unlockWithBiometric(T('Dashboard.Biometric.Prompt'));
 
-    const askBiometric = useEffectEvent(onBiometric);
+                if (outcome === 'ok') {
+                    await navigate('/dashboard', { replace: true });
+
+                    return;
+                }
+
+                if (outcome === 'gone' || outcome === 'unavailable' || outcome === 'off') {
+                    setBiometric(undefined);
+                }
+
+                if (outcome === 'gone' || outcome === 'unavailable') {
+                    setError(T('Unlock.BiometricGone'));
+                } else if (outcome === 'failed') {
+                    setError(T('Unlock.BiometricFailed'));
+                }
+            } finally {
+                setIsLoading(false);
+            }
+        },
+        askBiometric = useEffectEvent(onBiometric);
 
     // Asked for once on arriving, never again by itself after a cancel.
     useEffect(() => {

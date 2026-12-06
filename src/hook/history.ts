@@ -30,10 +30,9 @@ interface ExplorerAnswer {
 }
 
 const readAction = async (action: string, address: string, network: Network): Promise<ExplorerAnswer> => {
-    const api = getExplorerApi(network);
-    const query = `module=account&action=${action}&address=${encodeURIComponent(address)}&page=1&offset=${pageSize}&sort=desc`;
-
-    const response = await httpRequest(`${api}${api.includes('?') ? '&' : '?'}${query}`);
+    const api = getExplorerApi(network),
+        query = `module=account&action=${action}&address=${encodeURIComponent(address)}&page=1&offset=${pageSize}&sort=desc`,
+        response = await httpRequest(`${api}${api.includes('?') ? '&' : '?'}${query}`);
 
     if (!response.ok) {
         return { items: [], notice: `explorer answered HTTP ${response.status}` };
@@ -43,46 +42,43 @@ const readAction = async (action: string, address: string, network: Network): Pr
     const parsed = (await response.json()) as { result?: unknown; message?: unknown };
 
     if (!Array.isArray(parsed.result)) {
-        const reason = typeof parsed.result === 'string' && parsed.result.length > 0 ? parsed.result : '';
-
-        const fallback = typeof parsed.message === 'string' && parsed.message.length > 0 ? parsed.message : 'explorer returned no transaction list';
+        const reason = typeof parsed.result === 'string' && parsed.result.length > 0 ? parsed.result : '',
+            fallback = typeof parsed.message === 'string' && parsed.message.length > 0 ? parsed.message : 'explorer returned no transaction list';
 
         return { items: [], notice: reason.length > 0 ? reason : fallback };
     }
 
-    const owner = address.toLowerCase();
-
-    // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    const rows = parsed.result as ExplorerRow[];
-
-    const items = rows.flatMap((row, index): Transaction[] => {
-        if (typeof row.hash !== 'string' || typeof row.from !== 'string' || typeof row.value !== 'string') {
-            return [];
-        }
-
-        const isToken = typeof row.tokenSymbol === 'string' && row.tokenSymbol.length > 0;
-
-        if (!isToken && row.value === '0') {
-            return [];
-        }
-
-        const to = typeof row.to === 'string' ? row.to : '';
-        const decimals = typeof row.tokenDecimal === 'string' ? Number(row.tokenDecimal) : network.decimals;
-        const symbol = isToken ? String(row.tokenSymbol) : network.symbol;
-
-        return [
-            {
-                id: `${action}-${index}-${row.hash}`,
-                hash: row.hash,
-                from: row.from,
-                to,
-                value: formatUnits(row.value, Number.isInteger(decimals) ? decimals : 18),
-                symbol,
-                timestamp: typeof row.timeStamp === 'string' ? Number(row.timeStamp) : 0,
-                incoming: to.toLowerCase() === owner
+    const owner = address.toLowerCase(),
+        // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+        rows = parsed.result as ExplorerRow[],
+        items = rows.flatMap((row, index): Transaction[] => {
+            if (typeof row.hash !== 'string' || typeof row.from !== 'string' || typeof row.value !== 'string') {
+                return [];
             }
-        ];
-    });
+
+            const isToken = typeof row.tokenSymbol === 'string' && row.tokenSymbol.length > 0;
+
+            if (!isToken && row.value === '0') {
+                return [];
+            }
+
+            const to = typeof row.to === 'string' ? row.to : '',
+                decimals = typeof row.tokenDecimal === 'string' ? Number(row.tokenDecimal) : network.decimals,
+                symbol = isToken ? String(row.tokenSymbol) : network.symbol;
+
+            return [
+                {
+                    from: row.from,
+                    hash: row.hash,
+                    id: `${action}-${index}-${row.hash}`,
+                    incoming: to.toLowerCase() === owner,
+                    symbol,
+                    timestamp: typeof row.timeStamp === 'string' ? Number(row.timeStamp) : 0,
+                    to,
+                    value: formatUnits(row.value, Number.isInteger(decimals) ? decimals : 18)
+                }
+            ];
+        });
 
     return { items, notice: '' };
 };
@@ -92,72 +88,63 @@ interface HistoryRead {
     reason: string;
 }
 
-const inflight = new Map<string, Promise<HistoryRead>>();
+const inflight = new Map<string, Promise<HistoryRead>>(),
+    load = async (key: string, address: string, network: Network, api: string): Promise<HistoryRead> => {
+        const held = inflight.get(key);
 
-const load = async (key: string, address: string, network: Network, api: string): Promise<HistoryRead> => {
-    const held = inflight.get(key);
+        if (held !== undefined) {
+            return held;
+        }
 
-    if (held !== undefined) {
-        return held;
-    }
+        const request = (async (): Promise<HistoryRead> => {
+            const answers =
+                    api.length === 0
+                        ? [{ items: [], notice: 'this network has no explorer API configured' }]
+                        : await Promise.all(
+                              ['txlist', 'tokentx'].map(async (action) =>
+                                  readAction(action, address, network).catch((error: unknown): ExplorerAnswer => ({
+                                      items: [],
+                                      notice: error instanceof Error ? error.message : String(error)
+                                  }))
+                              )
+                          ),
+                found = answers.flatMap((item) => item.items),
+                sorted = found.sort((left, right) => right.timestamp - left.timestamp);
 
-    const request = (async (): Promise<HistoryRead> => {
-        const answers =
-            api.length === 0
-                ? [{ items: [], notice: 'this network has no explorer API configured' }]
-                : await Promise.all(
-                      ['txlist', 'tokentx'].map(async (action) =>
-                          readAction(action, address, network).catch((cause: unknown): ExplorerAnswer => ({
-                              items: [],
-                              notice: cause instanceof Error ? cause.message : String(cause)
-                          }))
-                      )
-                  );
+            return { reason: sorted.length > 0 ? '' : (answers.map((item) => item.notice).find((text) => text.length > 0) ?? ''), sorted };
+        })();
 
-        const found = answers.flatMap((item) => item.items);
+        inflight.set(key, request);
 
-        const sorted = found.sort((left, right) => right.timestamp - left.timestamp);
-
-        return { sorted, reason: sorted.length > 0 ? '' : (answers.map((item) => item.notice).find((text) => text.length > 0) ?? '') };
-    })();
-
-    inflight.set(key, request);
-
-    try {
-        return await request;
-    } finally {
-        inflight.delete(key);
-    }
-};
+        try {
+            return await request;
+        } finally {
+            inflight.delete(key);
+        }
+    };
 
 export const useHistory = (address: string, network: Network, tokens: Token[]) => {
-    const [items, setItems] = useState<Transaction[]>([]);
-    const [notice, setNotice] = useState('');
-    const [loading, setLoading] = useState(true);
-    const { nonce, refresh, claim } = useRefresh();
-
-    const online = useOnline();
-
-    const lastNonce = useRef(nonce);
-
-    const api = getExplorerApi(network);
-
-    const tokenKey = tokens.map((item) => item.address).join(',');
-
-    const key = historyKey(
-        address,
-        network.chainId,
-        api,
-        tokens.map((item) => item.address)
-    );
+    const [items, setItems] = useState<Transaction[]>([]),
+        [notice, setNotice] = useState(''),
+        [loading, setLoading] = useState(true),
+        { nonce, refresh, claim } = useRefresh(),
+        online = useOnline(),
+        lastNonce = useRef(nonce),
+        api = getExplorerApi(network),
+        tokenKey = tokens.map((item) => item.address).join(','),
+        key = historyKey(
+            address,
+            network.chainId,
+            api,
+            tokens.map((item) => item.address)
+        );
 
     useEffect(() => {
         let active = true;
 
-        const done = claim();
-
-        const hit = readHistory(key);
-        const forced = nonce !== lastNonce.current;
+        const done = claim(),
+            hit = readHistory(key),
+            forced = nonce !== lastNonce.current;
 
         lastNonce.current = nonce;
 

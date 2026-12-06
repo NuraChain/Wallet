@@ -4,7 +4,8 @@ import type { ReactNode, Ref } from 'react';
 import Text from './text';
 
 import { cn } from '../utility/cn';
-import { placement, type Placement } from './place';
+import { placement } from './place';
+import type { Placement } from './place';
 
 /** A button of Liquid Glass: round when it holds one glyph, a pill when it has text after it. */
 export function GlassButton({

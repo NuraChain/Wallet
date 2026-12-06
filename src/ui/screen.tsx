@@ -9,17 +9,17 @@ import { getDirection } from '../utility/language';
 import { spring, transition } from './motion';
 
 const rise = {
-    initial: { opacity: 0, transform: 'translateY(8px)' },
     animate: {
         opacity: 1,
         transform: 'translateY(0px)',
         transition: { ...transition.reveal, transform: spring.surface },
         transitionEnd: { transform: 'none' }
-    }
+    },
+    initial: { opacity: 0, transform: 'translateY(8px)' }
 };
 
 export function Screen({ enter, backdrop = false, children }: { enter: 'fade' | 'rise'; backdrop?: boolean; children: ReactNode }) {
-    const motionProps = enter === 'fade' ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: transition.reveal } } : rise;
+    const motionProps = enter === 'fade' ? { animate: { opacity: 1, transition: transition.reveal }, initial: { opacity: 0 } } : rise;
 
     return (
         <motion.div {...motionProps} className={cn('relative size-full', backdrop && 'bg-base-1')}>

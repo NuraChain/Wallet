@@ -5,37 +5,35 @@ import type { DashboardModal, PresencePlace, PresenceScreen } from '../type/app'
 
 /* The only lines Discord is ever shown besides the host name of a built-in dApp and the games below. They are fixed English, as Discord shows
    the rest of the activity, and none carries an address, a balance, an amount or a URL. There is no NFT screen to describe. */
-const dashboard = 'Viewing Dashboard';
-const browsing = 'Browsing dApps';
-const wallet = 'Viewing Wallet';
-const settings = 'Configuring Wallet';
-
-const tabStates = new Map<string, string>([
-    ['Wallet', dashboard],
-    ['Browser', browsing],
-    ['Swap', 'Swapping Tokens'],
-    ['Settings', settings]
-]);
-
-// A dialog left out here, such as a dApp's request, is described by the tab it opens over.
-const modalStates = new Map<DashboardModal, string>([
-    ['send', 'Sending NURA'],
-    ['receive', 'Receiving Crypto'],
-    ['accounts', wallet],
-    ['tokens', wallet],
-    ['history', wallet],
-    ['network', wallet],
-    ['redeem', wallet],
-    ['language', settings],
-    ['biometric', settings],
-    ['phrase', settings],
-    ['delete', settings]
-]);
+const browsing = 'Browsing dApps',
+    dashboard = 'Viewing Dashboard',
+    settings = 'Configuring Wallet',
+    wallet = 'Viewing Wallet',
+    tabStates = new Map<string, string>([
+        ['Wallet', dashboard],
+        ['Browser', browsing],
+        ['Swap', 'Swapping Tokens'],
+        ['Settings', settings]
+    ]),
+    // A dialog left out here, such as a dApp's request, is described by the tab it opens over.
+    modalStates = new Map<DashboardModal, string>([
+        ['send', 'Sending NURA'],
+        ['receive', 'Receiving Crypto'],
+        ['accounts', wallet],
+        ['tokens', wallet],
+        ['history', wallet],
+        ['network', wallet],
+        ['redeem', wallet],
+        ['language', settings],
+        ['biometric', settings],
+        ['phrase', settings],
+        ['delete', settings]
+    ]);
 
 /** Undefined outside the dashboard: before the wallet is open the activity names only the app. */
 export const presenceState = (path: string, screen: PresenceScreen | undefined) => {
     if (path !== '/dashboard') {
-        return undefined;
+        return;
     }
 
     if (screen === undefined) {
@@ -46,26 +44,25 @@ export const presenceState = (path: string, screen: PresenceScreen | undefined) 
 };
 
 const hostOf = (url: string) => {
-    let parsed: URL;
+        let parsed: URL;
 
-    try {
-        parsed = new URL(url);
-    } catch {
-        return undefined;
-    }
+        try {
+            parsed = new URL(url);
+        } catch {
+            return;
+        }
 
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-        return undefined;
-    }
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+            return;
+        }
 
-    return parsed.hostname
-        .toLowerCase()
-        .replace(/\.$/u, '')
-        .replace(/^www\./u, '');
-};
-
-// The wallet's own favourites, and only those: any other site the user opens stays theirs to know.
-const knownSites = config.favorites.flatMap((item) => hostOf(item.url) ?? []);
+        return parsed.hostname
+            .toLowerCase()
+            .replace(/\.$/u, '')
+            .replace(/^www\./u, '');
+    },
+    // The wallet's own favourites, and only those: any other site the user opens stays theirs to know.
+    knownSites = config.favorites.flatMap((item) => hostOf(item.url) ?? []);
 
 /** The host of one of the built-in dApps, or one of their subdomains, with no path, query or port; undefined for any other page. */
 export const presenceSite = (url: string) => {
@@ -74,16 +71,15 @@ export const presenceSite = (url: string) => {
     return host !== undefined && knownSites.some((site) => host === site || host.endsWith(`.${site}`)) ? host : undefined;
 };
 
-const gameSite = 'baziche.com';
-
-// Keyed by the slug in Baziche's `/app/games/<slug>`; a slug missing here names no game.
-const games = new Map([
-    ['hokm', 'Hokm'],
-    ['poker', 'Poker'],
-    ['backgammon', 'Backgammon'],
-    ['ludo', 'Ludo'],
-    ['chess', 'Chess']
-]);
+const gameSite = 'baziche.com',
+    // Keyed by the slug in Baziche's `/app/games/<slug>`; a slug missing here names no game.
+    games = new Map([
+        ['hokm', 'Hokm'],
+        ['poker', 'Poker'],
+        ['backgammon', 'Backgammon'],
+        ['ludo', 'Ludo'],
+        ['chess', 'Chess']
+    ]);
 
 /** Where a page is among the built-in dApps; undefined for any other page. A table's address carries no game, so it keeps the game of
     the page before it, as long as that was this game's page or another of its tables. */
@@ -108,11 +104,11 @@ export const presencePlace = (url: string, before?: PresencePlace): PresencePlac
     }
 
     if (area === 'games') {
-        return { site, game: games.get(slug), table: false };
+        return { game: games.get(slug), site, table: false };
     }
 
     if (area === 'play' && rest.length === 0) {
-        return { site, game: before?.site === site ? before.game : undefined, table: true };
+        return { game: before?.site === site ? before.game : undefined, site, table: true };
     }
 
     return { site, table: false };
@@ -145,12 +141,11 @@ const presenceSupported = () => {
     return supported;
 };
 
-let path = '/';
-let screen: PresenceScreen | undefined;
-let place: PresencePlace | undefined;
-
-// What Rust was last handed, as JSON; undefined until one hand-off has gone through.
-let sent: string | undefined;
+let path = '/',
+    screen: PresenceScreen | undefined,
+    place: PresencePlace | undefined,
+    // What Rust was last handed, as JSON; undefined until one hand-off has gone through.
+    sent: string | undefined;
 
 // Read after the await, so calls made in one go all send the latest state and the ones after the first find it sent.
 const publish = async () => {
@@ -164,16 +159,12 @@ const publish = async () => {
         return;
     }
 
-    const { appId, largeImage, largeImageAddress, largeText, buttons } = config.discord;
-
-    const state = presenceState(path, screen);
-
-    // Discord on a phone draws no image for an uploaded asset's key, which leaves the activity bare there; Android is given its address instead.
-    const image = getPlatform() === 'android' ? largeImageAddress : largeImage;
-
-    const activity = { appId, state: state ?? null, details: presenceDetails(state, place) ?? null, largeImage: image, largeText, buttons };
-
-    const next = JSON.stringify(activity);
+    const { appId, largeImage, largeImageAddress, largeText, buttons } = config.discord,
+        state = presenceState(path, screen),
+        // Discord on a phone draws no image for an uploaded asset's key, which leaves the activity bare there; Android is given its address instead.
+        image = getPlatform() === 'android' ? largeImageAddress : largeImage,
+        activity = { appId, buttons, details: presenceDetails(state, place) ?? null, largeImage: image, largeText, state: state ?? null },
+        next = JSON.stringify(activity);
 
     if (next === sent) {
         return;
@@ -221,9 +212,8 @@ export const watchPresencePage = (label: string) => {
     let stopped = false;
 
     const look = async () => {
-        const core = await import('@tauri-apps/api/core').catch(() => undefined);
-
-        const url = await core?.invoke<string>('browser_url', { label }).catch(() => undefined);
+        const core = await import('@tauri-apps/api/core').catch(() => undefined),
+            url = await core?.invoke<string>('browser_url', { label }).catch(() => undefined);
 
         if (!stopped && url !== undefined) {
             setPresenceSite(url);

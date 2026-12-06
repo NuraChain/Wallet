@@ -1,15 +1,14 @@
 import config from '../config';
-import { setValue, getValue } from '../utility/storage';
+import { getValue, setValue } from '../utility/storage';
 import type { Network } from '../type/network';
 
 export const defaultNetworks: Network[] = config.networks;
 
 export const nuraChainId = defaultNetworks[0].chainId;
 
-let customNetworks: Network[] = [];
-let networkCurrentId: string = defaultNetworks[0].id;
-
-let networkRevision = 0;
+let customNetworks: Network[] = [],
+    networkCurrentId: string = defaultNetworks[0].id,
+    networkRevision = 0;
 
 export const getNetworkRevision = () => networkRevision;
 
@@ -18,9 +17,8 @@ export const getNetworks = () => [...defaultNetworks, ...customNetworks];
 export const getNetwork = () => getNetworks().find((item) => item.id === networkCurrentId) ?? defaultNetworks[0];
 
 export const getExplorerApi = (network: Network) => {
-    const guessed = network.explorerUrl.length === 0 ? '' : `${network.explorerUrl.replace(/\/+$/, '')}/api`;
-
-    const base = network.explorerApi !== undefined && network.explorerApi.length > 0 ? network.explorerApi : guessed;
+    const guessed = network.explorerUrl.length === 0 ? '' : `${network.explorerUrl.replace(/\/+$/u, '')}/api`,
+        base = network.explorerApi !== undefined && network.explorerApi.length > 0 ? network.explorerApi : guessed;
 
     if (base.length === 0 || network.explorerKey === undefined || network.explorerKey.length === 0) {
         return base;
@@ -44,7 +42,7 @@ export const setNetwork = async (id: string) => {
 };
 
 export const addNetwork = async (input: Omit<Network, 'id' | 'custom'>) => {
-    const network: Network = { ...input, id: `custom-${input.chainId}`, custom: true };
+    const network: Network = { ...input, custom: true, id: `custom-${input.chainId}` };
 
     customNetworks = [...customNetworks.filter((item) => item.id !== network.id), network];
 
@@ -76,9 +74,8 @@ export const removeNetwork = async (id: string) => {
 };
 
 export const initNetwork = async () => {
-    const unreadable = Symbol('unreadable');
-
-    const storedNetworks = await getValue('App.Networks').catch(() => unreadable);
+    const unreadable = Symbol('unreadable'),
+        storedNetworks = await getValue('App.Networks').catch(() => unreadable);
 
     // Nothing stored is the built-ins alone, which drops a deleted wallet's networks; a failed read keeps what is held.
     if (storedNetworks === undefined && customNetworks.length > 0) {

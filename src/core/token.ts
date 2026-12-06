@@ -15,26 +15,22 @@ export const erc20Abi = [
 ];
 
 const knownTokens: Record<number, Token[] | undefined> = {
-    1: [
-        { address: '0xdAC17F958D2ee523a2206206994597C13D831ec7', symbol: 'USDT', name: 'Tether USD', decimals: 6, coinId: 'tether' },
-        { address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', symbol: 'USDC', name: 'USD Coin', decimals: 6, coinId: 'usd-coin' },
-        { address: '0x6B175474E89094C44Da98b954EedeAC495271d0F', symbol: 'DAI', name: 'Dai Stablecoin', decimals: 18, coinId: 'dai' },
-        { address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', symbol: 'WETH', name: 'Wrapped Ether', decimals: 18, coinId: 'weth' }
-    ],
-    56: [
-        { address: '0x55d398326f99059fF775485246999027B3197955', symbol: 'USDT', name: 'Tether USD', decimals: 18, coinId: 'tether' },
-        { address: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', symbol: 'USDC', name: 'USD Coin', decimals: 18, coinId: 'usd-coin' },
-        { address: '0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56', symbol: 'BUSD', name: 'Binance USD', decimals: 18, coinId: 'binance-usd' },
-        { address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c', symbol: 'WBNB', name: 'Wrapped BNB', decimals: 18, coinId: 'wbnb' }
-    ]
-};
-
-const nativeMirrors: Record<number, string | undefined> = { [nuraChainId]: '0x0000000000000000000000000000000000000900' };
-
-const isNativeMirror = (chainId: number, address: string) => nativeMirrors[chainId] === address.toLowerCase();
-
-const getCoinId = (chainId: number, address: string) =>
-    knownTokens[chainId]?.find((item) => item.address.toLowerCase() === address.toLowerCase())?.coinId ?? '';
+        1: [
+            { address: '0xdAC17F958D2ee523a2206206994597C13D831ec7', coinId: 'tether', decimals: 6, name: 'Tether USD', symbol: 'USDT' },
+            { address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', coinId: 'usd-coin', decimals: 6, name: 'USD Coin', symbol: 'USDC' },
+            { address: '0x6B175474E89094C44Da98b954EedeAC495271d0F', coinId: 'dai', decimals: 18, name: 'Dai Stablecoin', symbol: 'DAI' },
+            { address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', coinId: 'weth', decimals: 18, name: 'Wrapped Ether', symbol: 'WETH' }
+        ],
+        56: [
+            { address: '0x55d398326f99059fF775485246999027B3197955', coinId: 'tether', decimals: 18, name: 'Tether USD', symbol: 'USDT' },
+            { address: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', coinId: 'usd-coin', decimals: 18, name: 'USD Coin', symbol: 'USDC' },
+            { address: '0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56', coinId: 'binance-usd', decimals: 18, name: 'Binance USD', symbol: 'BUSD' },
+            { address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c', coinId: 'wbnb', decimals: 18, name: 'Wrapped BNB', symbol: 'WBNB' }
+        ]
+    },
+    nativeMirrors: Record<number, string | undefined> = { [nuraChainId]: '0x0000000000000000000000000000000000000900' },
+    isNativeMirror = (chainId: number, address: string) => nativeMirrors[chainId] === address.toLowerCase(),
+    getCoinId = (chainId: number, address: string) => knownTokens[chainId]?.find((item) => item.address.toLowerCase() === address.toLowerCase())?.coinId ?? '';
 
 export const loadTokens = async (): Promise<TokenMap> => {
     const stored = await getValue('Wallet.Tokens');
@@ -121,15 +117,15 @@ export const saveHiddenTokens = async (hidden: HiddenMap) => {
 };
 
 export const hideToken = (hidden: HiddenMap, chainId: number, address: string): HiddenMap => {
-    const entry = address.toLowerCase();
-    const list = hidden[chainId] ?? [];
+    const entry = address.toLowerCase(),
+        list = hidden[chainId] ?? [];
 
     return list.includes(entry) ? hidden : { ...hidden, [chainId]: [...list, entry] };
 };
 
 export const unhideToken = (hidden: HiddenMap, chainId: number, address: string): HiddenMap => {
-    const entry = address.toLowerCase();
-    const list = hidden[chainId] ?? [];
+    const entry = address.toLowerCase(),
+        list = hidden[chainId] ?? [];
 
     return list.includes(entry) ? { ...hidden, [chainId]: list.filter((item) => item !== entry) } : hidden;
 };
@@ -143,24 +139,21 @@ export const readToken = async (chainId: number, address: string): Promise<Token
         throw new Error('contract mirrors the native coin');
     }
 
-    const contract = new Contract(getAddress(address), erc20Abi, getProvider());
-
-    // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    const symbol = (await contract.symbol()) as string;
-
-    // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    const decimals = Number((await contract.decimals()) as bigint | number);
-
-    const name = await contract
-        .name()
-        .then((value: unknown) => (typeof value === 'string' && value.length > 0 ? value : symbol))
-        .catch(() => symbol);
+    const contract = new Contract(getAddress(address), erc20Abi, getProvider()),
+        // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+        symbol = (await contract.symbol()) as string,
+        // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+        decimals = Number((await contract.decimals()) as bigint | number),
+        name = await contract
+            .name()
+            .then((value: unknown) => (typeof value === 'string' && value.length > 0 ? value : symbol))
+            .catch(() => symbol);
 
     if (typeof symbol !== 'string' || symbol.length === 0 || !Number.isInteger(decimals)) {
         throw new Error('contract is not an ERC20 token');
     }
 
-    return { address: getAddress(address), symbol, name, decimals, coinId: getCoinId(chainId, address) };
+    return { address: getAddress(address), coinId: getCoinId(chainId, address), decimals, name, symbol };
 };
 
 interface ExplorerToken {
@@ -176,34 +169,32 @@ interface ExplorerToken {
 }
 
 const readText = (first: unknown, second: unknown) => {
-    if (typeof first === 'string' && first.length > 0) {
-        return first;
-    }
-
-    return typeof second === 'string' ? second : '';
-};
-
-const discoverLimit = 40;
-
-const readExplorerTokens = async (api: string, action: string, address: string): Promise<ExplorerToken[]> => {
-    const query = `module=account&action=${action}&address=${encodeURIComponent(address)}&page=1&offset=100&sort=desc`;
-
-    try {
-        const response = await httpRequest(`${api}${api.includes('?') ? '&' : '?'}${query}`);
-
-        if (!response.ok) {
-            return [];
+        if (typeof first === 'string' && first.length > 0) {
+            return first;
         }
 
-        // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const parsed = (await response.json()) as { result?: unknown };
+        return typeof second === 'string' ? second : '';
+    },
+    discoverLimit = 40,
+    readExplorerTokens = async (api: string, action: string, address: string): Promise<ExplorerToken[]> => {
+        const query = `module=account&action=${action}&address=${encodeURIComponent(address)}&page=1&offset=100&sort=desc`;
 
-        // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        return Array.isArray(parsed.result) ? (parsed.result as ExplorerToken[]) : [];
-    } catch {
-        return [];
-    }
-};
+        try {
+            const response = await httpRequest(`${api}${api.includes('?') ? '&' : '?'}${query}`);
+
+            if (!response.ok) {
+                return [];
+            }
+
+            // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+            const parsed = (await response.json()) as { result?: unknown };
+
+            // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+            return Array.isArray(parsed.result) ? (parsed.result as ExplorerToken[]) : [];
+        } catch {
+            return [];
+        }
+    };
 
 export const readTokenBalances = async (address: string, tokens: Token[]): Promise<TokenBalance[]> => {
     const provider = getProvider();
@@ -211,21 +202,19 @@ export const readTokenBalances = async (address: string, tokens: Token[]): Promi
     let failures = 0;
 
     const reads = tokens.map(async (token): Promise<TokenBalance> => {
-        try {
-            const contract = new Contract(token.address, erc20Abi, provider);
+            try {
+                const contract = new Contract(token.address, erc20Abi, provider),
+                    // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+                    value = (await contract.balanceOf(getAddress(address))) as bigint;
 
-            // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-            const value = (await contract.balanceOf(getAddress(address))) as bigint;
+                return { formatted: formatUnits(value, token.decimals), token, value };
+            } catch {
+                failures += 1;
 
-            return { token, value, formatted: formatUnits(value, token.decimals) };
-        } catch {
-            failures += 1;
-
-            return { token, value: 0n, formatted: '0' };
-        }
-    });
-
-    const balances = await Promise.all(reads);
+                return { formatted: '0', token, value: 0n };
+            }
+        }),
+        balances = await Promise.all(reads);
 
     if (tokens.length > 0 && failures === tokens.length) {
         throw new Error('no token balance could be read');
@@ -235,15 +224,11 @@ export const readTokenBalances = async (address: string, tokens: Token[]): Promi
 };
 
 export const discoverTokens = async (address: string, network: Network, known: Token[], hidden: string[] = []): Promise<Token[]> => {
-    const api = getExplorerApi(network);
-
-    const rows = api.length === 0 ? [] : await readExplorerTokens(api, 'tokenlist', address);
-
-    const listed = rows.length > 0 || api.length === 0 ? rows : await readExplorerTokens(api, 'tokentx', address);
-
-    const skip = new Set([...known.map((item) => item.address.toLowerCase()), ...hidden.map((item) => item.toLowerCase())]);
-
-    const mirror = nativeMirrors[network.chainId];
+    const api = getExplorerApi(network),
+        rows = api.length === 0 ? [] : await readExplorerTokens(api, 'tokenlist', address),
+        listed = rows.length > 0 || api.length === 0 ? rows : await readExplorerTokens(api, 'tokentx', address),
+        skip = new Set([...known.map((item) => item.address.toLowerCase()), ...hidden.map((item) => item.toLowerCase())]),
+        mirror = nativeMirrors[network.chainId];
 
     if (mirror !== undefined) {
         skip.add(mirror);
@@ -274,9 +259,9 @@ export const discoverTokens = async (address: string, network: Network, known: T
             continue;
         }
 
-        const symbol = readText(row.symbol, row.tokenSymbol);
-        const name = readText(row.name, row.tokenName);
-        const decimals = Number(row.decimals ?? row.tokenDecimal);
+        const symbol = readText(row.symbol, row.tokenSymbol),
+            name = readText(row.name, row.tokenName),
+            decimals = Number(row.decimals ?? row.tokenDecimal);
 
         if (symbol.length === 0 || !Number.isInteger(decimals) || decimals < 0 || decimals > 36) {
             continue;
@@ -284,7 +269,7 @@ export const discoverTokens = async (address: string, network: Network, known: T
 
         skip.add(address20.toLowerCase());
 
-        candidates.push({ address: address20, symbol, name: name.length > 0 ? name : symbol, decimals, coinId: getCoinId(network.chainId, address20) });
+        candidates.push({ address: address20, coinId: getCoinId(network.chainId, address20), decimals, name: name.length > 0 ? name : symbol, symbol });
 
         if (candidates.length >= discoverLimit) {
             break;

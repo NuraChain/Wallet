@@ -10,49 +10,48 @@ import { T } from '../../utility/language';
 import { enableBiometric } from '../../core/biometric';
 
 const failureMap: Record<string, string> = {
-    invalid: 'Dashboard.Biometric.ErrorInvalid',
     cancel: 'Dashboard.Biometric.ErrorCancel',
+    failed: 'Dashboard.Biometric.ErrorFailed',
     gone: 'Dashboard.Biometric.ErrorFailed',
-    unavailable: 'Dashboard.Biometric.ErrorUnavailable',
-    failed: 'Dashboard.Biometric.ErrorFailed'
+    invalid: 'Dashboard.Biometric.ErrorInvalid',
+    unavailable: 'Dashboard.Biometric.ErrorUnavailable'
 };
 
 /** Turning biometric unlock on takes the password typed: the copy the device keeps is made from it and nothing else. */
 export default function DashboardBiometric({ onEnabled, onClose }: { onEnabled: () => void; onClose: () => void }) {
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
-    const [busy, setBusy] = useState(false);
+    const [password, setPassword] = useState(''),
+        [error, setError] = useState(''),
+        [busy, setBusy] = useState(false),
+        onConfirm = async () => {
+            if (busy) {
+                return;
+            }
 
-    const onConfirm = async () => {
-        if (busy) {
-            return;
-        }
+            setError('');
 
-        setError('');
-
-        if (password.trim().length === 0) {
-            setError(T('Dashboard.Biometric.ErrorRequired'));
-
-            return;
-        }
-
-        setBusy(true);
-
-        try {
-            const outcome = await enableBiometric(password, T('Dashboard.Biometric.Prompt'));
-
-            if (outcome === 'ok') {
-                setPassword('');
-                onEnabled();
+            if (password.trim().length === 0) {
+                setError(T('Dashboard.Biometric.ErrorRequired'));
 
                 return;
             }
 
-            setError(T(failureMap[outcome]));
-        } finally {
-            setBusy(false);
-        }
-    };
+            setBusy(true);
+
+            try {
+                const outcome = await enableBiometric(password, T('Dashboard.Biometric.Prompt'));
+
+                if (outcome === 'ok') {
+                    setPassword('');
+                    onEnabled();
+
+                    return;
+                }
+
+                setError(T(failureMap[outcome]));
+            } finally {
+                setBusy(false);
+            }
+        };
 
     return (
         <Modal onClose={busy ? () => undefined : onClose}>

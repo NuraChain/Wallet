@@ -34,43 +34,41 @@ export default function DashboardTokens({
     onRemove: (address: string) => void;
     onClose: () => void;
 }) {
-    const [adding, setAdding] = useState(false);
-    const [removing, setRemoving] = useState<TokenBalance | undefined>(undefined);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState('');
-    const [contract, setContract] = useState('');
+    const [adding, setAdding] = useState(false),
+        [removing, setRemoving] = useState<TokenBalance | undefined>(undefined),
+        [busy, setBusy] = useState(false),
+        [error, setError] = useState(''),
+        [contract, setContract] = useState(''),
+        rowValue = (item: TokenBalance) => {
+            const price = prices[getTokenCoinId(network.chainId, item.token.address, item.token.coinId)];
 
-    const rowValue = (item: TokenBalance) => {
-        const price = prices[getTokenCoinId(network.chainId, item.token.address, item.token.coinId)];
+            return price === undefined ? undefined : formatUsd(Number(item.formatted) * price);
+        },
+        onSave = async () => {
+            const value = contract.trim();
 
-        return price === undefined ? undefined : formatUsd(Number(item.formatted) * price);
-    };
+            if (value.length === 0) {
+                setError(T('Dashboard.Tokens.InvalidAddress'));
 
-    const onSave = async () => {
-        const value = contract.trim();
+                return;
+            }
 
-        if (value.length === 0) {
-            setError(T('Dashboard.Tokens.InvalidAddress'));
+            setBusy(true);
+            setError('');
 
-            return;
-        }
+            const message = await onAdd(value);
 
-        setBusy(true);
-        setError('');
+            setBusy(false);
 
-        const message = await onAdd(value);
+            if (message.length > 0) {
+                setError(message);
 
-        setBusy(false);
+                return;
+            }
 
-        if (message.length > 0) {
-            setError(message);
-
-            return;
-        }
-
-        setContract('');
-        setAdding(false);
-    };
+            setContract('');
+            setAdding(false);
+        };
 
     return (
         <Modal scroll onClose={onClose}>

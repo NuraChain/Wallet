@@ -15,50 +15,47 @@ import { Vertical } from '../../ui/stack';
 import type { RedeemFailure } from '../../type/wallet';
 
 const failureText: Record<RedeemFailure | 'failed', string> = {
-    validation: 'Dashboard.Redeem.ErrorInvalid',
-    'not-found': 'Dashboard.Redeem.ErrorUnknown',
-    conflict: 'Dashboard.Redeem.ErrorUsed',
-    'rate-limited': 'Dashboard.Redeem.ErrorBusy',
-    failed: 'Dashboard.Redeem.ErrorFailed'
-};
-
-const shopHost = new URL(redeemShop).host;
+        conflict: 'Dashboard.Redeem.ErrorUsed',
+        failed: 'Dashboard.Redeem.ErrorFailed',
+        'not-found': 'Dashboard.Redeem.ErrorUnknown',
+        'rate-limited': 'Dashboard.Redeem.ErrorBusy',
+        validation: 'Dashboard.Redeem.ErrorInvalid'
+    },
+    shopHost = new URL(redeemShop).host;
 
 export default function DashboardRedeem({ address, onBrowse, onClose }: { address: string; onBrowse: (url: string) => void; onClose: () => void }) {
-    const [code, setCode] = useState('');
-    const [error, setError] = useState('');
-    const [done, setDone] = useState<{ amount: number; wallet: string; notified: boolean }>();
-    const [showInfo, setShowInfo] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
+    const [code, setCode] = useState(''),
+        [error, setError] = useState(''),
+        [done, setDone] = useState<{ amount: number; wallet: string; notified: boolean }>(),
+        [showInfo, setShowInfo] = useState(false),
+        [isLoading, setIsLoading] = useState(false),
+        onSubmit = async () => {
+            setError('');
 
-    const onSubmit = async () => {
-        setError('');
-
-        if (!isRedeemCode(code)) {
-            setError(T('Dashboard.Redeem.ErrorCode'));
-
-            return;
-        }
-
-        setIsLoading(true);
-
-        try {
-            const result = await redeemCode(address, code);
-
-            if (result.ok) {
-                setDone(result);
+            if (!isRedeemCode(code)) {
+                setError(T('Dashboard.Redeem.ErrorCode'));
 
                 return;
             }
 
-            setError(T(failureText[result.reason]));
-        } finally {
-            setIsLoading(false);
-        }
-    };
+            setIsLoading(true);
 
-    // Every translation names the shop's domain as written, so it is split out and made the link.
-    const [infoBefore, ...infoAfter] = T('Dashboard.Redeem.Info').split(shopHost);
+            try {
+                const result = await redeemCode(address, code);
+
+                if (result.ok) {
+                    setDone(result);
+
+                    return;
+                }
+
+                setError(T(failureText[result.reason]));
+            } finally {
+                setIsLoading(false);
+            }
+        },
+        // Every translation names the shop's domain as written, so it is split out and made the link.
+        [infoBefore, ...infoAfter] = T('Dashboard.Redeem.Info').split(shopHost);
 
     return (
         <Modal scroll onClose={onClose}>

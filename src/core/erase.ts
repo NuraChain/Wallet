@@ -18,22 +18,22 @@ import type { StorageKey } from '../type/storage';
  */
 const fate: Record<StorageKey, 'erase' | 'keep'> = {
     'App.Language': 'keep',
-    'App.Theme': 'keep',
     'App.Network': 'erase',
     'App.Networks': 'erase',
-    'Wallet.Mnemonic': 'erase',
-    'Wallet.Password': 'erase',
-    'Wallet.Name': 'erase',
+    'App.Theme': 'keep',
+    'Browser.Connections': 'erase',
+    'Browser.Favorites': 'erase',
+    'Browser.History': 'erase',
+    'Browser.View': 'erase',
     'Wallet.Accounts': 'erase',
     'Wallet.Active': 'erase',
-    'Wallet.Tokens': 'erase',
-    'Wallet.TokensHidden': 'erase',
     'Wallet.BackupReminder': 'erase',
     'Wallet.Biometric': 'erase',
-    'Browser.View': 'erase',
-    'Browser.History': 'erase',
-    'Browser.Favorites': 'erase',
-    'Browser.Connections': 'erase'
+    'Wallet.Mnemonic': 'erase',
+    'Wallet.Name': 'erase',
+    'Wallet.Password': 'erase',
+    'Wallet.Tokens': 'erase',
+    'Wallet.TokensHidden': 'erase'
 };
 
 // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion

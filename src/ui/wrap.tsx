@@ -1,7 +1,8 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 import { cn } from '../utility/cn';
-import { placement, splitPlacement, type Placement } from './place';
+import { placement, splitPlacement } from './place';
+import type { Placement } from './place';
 
 export function Block(
     props: {
@@ -13,9 +14,8 @@ export function Block(
     } & Placement &
         Omit<ComponentPropsWithRef<'div'>, 'className' | 'children'>
 ) {
-    const [place, { relative = false, fill = false, clip = false, height, children, ...rest }] = splitPlacement(props);
-
-    const classes = cn(relative && 'relative', fill && 'size-full', clip && 'overflow-hidden', height === 4 && 'h-4', placement(place));
+    const [place, { relative = false, fill = false, clip = false, height, children, ...rest }] = splitPlacement(props),
+        classes = cn(relative && 'relative', fill && 'size-full', clip && 'overflow-hidden', height === 4 && 'h-4', placement(place));
 
     return (
         <div className={classes.length > 0 ? classes : undefined} {...rest}>

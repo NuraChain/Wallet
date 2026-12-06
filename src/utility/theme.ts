@@ -1,4 +1,4 @@
-import { setValue, getValue } from './storage';
+import { getValue, setValue } from './storage';
 
 type ThemeType = 'light' | 'dark';
 

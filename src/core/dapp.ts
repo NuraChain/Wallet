@@ -1,16 +1,16 @@
 import { getValue, setValue } from '../utility/storage';
 
 export const dappError = {
+    chainMissing: 4902,
+    disconnected: 4900,
+    internal: -32_603,
+    invalidInput: -32_000,
+    invalidParams: -32_602,
+    invalidRequest: -32_600,
+    methodMissing: -32_601,
     rejected: 4001,
     unauthorized: 4100,
-    unsupported: 4200,
-    disconnected: 4900,
-    chainMissing: 4902,
-    invalidInput: -32000,
-    invalidRequest: -32600,
-    methodMissing: -32601,
-    invalidParams: -32602,
-    internal: -32603
+    unsupported: 4200
 };
 
 export class DappError extends Error {

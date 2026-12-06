@@ -11,21 +11,20 @@ import { Horizontal } from '../../ui/stack';
 import type { BrowserView } from '../../type/browser';
 
 const viewMap: { view: BrowserView; label: string; icon: typeof Monitor }[] = [
-    { view: 'mobile', label: 'Dashboard.Browser.ViewMobile', icon: Smartphone },
-    { view: 'desktop', label: 'Dashboard.Browser.ViewDesktop', icon: Monitor }
-];
+        { icon: Smartphone, label: 'Dashboard.Browser.ViewMobile', view: 'mobile' },
+        { icon: Monitor, label: 'Dashboard.Browser.ViewDesktop', view: 'desktop' }
+    ],
+    readableSize = (bytes: number) => {
+        if (bytes < 1024) {
+            return `${bytes} B`;
+        }
 
-const readableSize = (bytes: number) => {
-    if (bytes < 1024) {
-        return `${bytes} B`;
-    }
+        if (bytes < 1024 * 1024) {
+            return `${Math.round(bytes / 1024)} KB`;
+        }
 
-    if (bytes < 1024 * 1024) {
-        return `${Math.round(bytes / 1024)} KB`;
-    }
-
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
 
 export default function DashboardBrowserSettings({
     view,

@@ -2,17 +2,15 @@
 
 type DappScope = 'Provider' | 'Bridge' | 'Wallet';
 
-const flag = 'nura.debug.dapp';
-
-const forbidden = /(?<held>secret|private|mnemonic|phrase|seed|password|passphrase|signature|symkey|key)/iu;
-
-const stored = () => {
-    try {
-        return globalThis.localStorage?.getItem(flag) === '1';
-    } catch {
-        return false;
-    }
-};
+const flag = 'nura.debug.dapp',
+    forbidden = /(?<held>secret|private|mnemonic|phrase|seed|password|passphrase|signature|symkey|key)/iu,
+    stored = () => {
+        try {
+            return globalThis.localStorage?.getItem(flag) === '1';
+        } catch {
+            return false;
+        }
+    };
 
 let enabled = import.meta.env.DEV || stored();
 

@@ -11,19 +11,18 @@ import { keepOneSurface } from './platform.ts';
 import '../src/assets/style.css';
 
 const startup = async () => {
-    void preloadLanguageFlags();
+        void preloadLanguageFlags();
 
-    const results = await Promise.allSettled([restoreSession(), initTheme(), initLanguage(), initNetwork()]);
+        const results = await Promise.allSettled([restoreSession(), initTheme(), initLanguage(), initNetwork()]);
 
-    for (const result of results) {
-        if (result.status === 'rejected') {
-            // oxlint-disable-next-line no-console
-            console.error('[startup]', result.reason);
+        for (const result of results) {
+            if (result.status === 'rejected') {
+                // oxlint-disable-next-line no-console
+                console.error('[startup]', result.reason);
+            }
         }
-    }
-};
-
-const rootElement = document.querySelector('#root');
+    },
+    rootElement = document.querySelector('#root');
 
 if (rootElement) {
     await startup();

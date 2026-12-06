@@ -38,9 +38,9 @@ export function NavBar({
     return (
         <motion.div
             ref={ref}
-            initial={{ transform: 'translateY(100%)', opacity: 0 }}
-            animate={{ transform: 'translateY(0%)', opacity: 1, transitionEnd: { transform: 'none' } }}
-            exit={{ transform: ['translateY(0%)', 'translateY(100%)'], opacity: 0 }}
+            initial={{ opacity: 0, transform: 'translateY(100%)' }}
+            animate={{ opacity: 1, transform: 'translateY(0%)', transitionEnd: { transform: 'none' } }}
+            exit={{ opacity: 0, transform: ['translateY(0%)', 'translateY(100%)'] }}
             transition={transition.sheet}
             className='flex shrink-0 items-center justify-center gap-3 px-4 pt-2 pb-[calc(0.75rem+var(--inset-bottom))]'
         >
@@ -49,7 +49,7 @@ export function NavBar({
             <TabBar
                 dir='ltr'
                 className='[--lg-field-glass:var(--lg-glass)] [--lg-field-shine:var(--lg-rim-shine)] [&_.lg-tab-icon>svg]:size-5!'
-                items={order.map((item) => ({ value: item.key, label: item.label, icon: item.icon }))}
+                items={order.map((item) => ({ icon: item.icon, label: item.label, value: item.key }))}
                 value={selected}
                 onValueChange={onSelect}
             />

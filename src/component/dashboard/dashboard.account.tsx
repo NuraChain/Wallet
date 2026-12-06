@@ -63,91 +63,83 @@ export default function DashboardAccount({
     onRemove: (index: number) => void;
     onClose: () => void;
 }) {
-    const derivable = vaultDerivable(vault);
+    const derivable = vaultDerivable(vault),
+        [draft, setDraft] = useState(''),
+        [editing, setEditing] = useState(-1),
+        [picking, setPicking] = useState(-1),
+        [adding, setAdding] = useState(false),
+        [removing, setRemoving] = useState<{ index: number; name: string } | undefined>(undefined),
+        [error, setError] = useState(''),
+        [draftIndex, setDraftIndex] = useState(''),
+        addresses = useMemo(() => {
+            const map: Record<number, string> = {};
 
-    const [draft, setDraft] = useState('');
-    const [editing, setEditing] = useState(-1);
-    const [picking, setPicking] = useState(-1);
-    const [adding, setAdding] = useState(false);
-    const [removing, setRemoving] = useState<{ index: number; name: string } | undefined>(undefined);
-    const [error, setError] = useState('');
-    const [draftIndex, setDraftIndex] = useState('');
+            for (const item of accounts) {
+                map[item.index] = vaultAddress(vault, item.index);
+            }
 
-    const addresses = useMemo(() => {
-        const map: Record<number, string> = {};
+            return map;
+        }, [vault, accounts]),
+        parseIndex = (value: string) => {
+            const trimmed = value.trim();
 
-        for (const item of accounts) {
-            map[item.index] = vaultAddress(vault, item.index);
-        }
+            if (trimmed.length === 0) {
+                return;
+            }
 
-        return map;
-    }, [vault, accounts]);
+            const parsed = Number(trimmed);
 
-    const parseIndex = (value: string) => {
-        const trimmed = value.trim();
+            if (!Number.isInteger(parsed) || parsed < accountFirst || parsed >= accountLimit) {
+                return;
+            }
 
-        if (trimmed.length === 0) {
-            return undefined;
-        }
+            return parsed;
+        },
+        preview = useMemo(() => {
+            const index = parseIndex(draftIndex);
 
-        const parsed = Number(trimmed);
+            return index === undefined ? '' : vaultAddress(vault, index);
+        }, [vault, draftIndex]),
+        onEdit = (index: number, name: string) => {
+            setPicking(-1);
+            setEditing(index);
+            setDraft(name);
+        },
+        onSave = () => {
+            const trimmed = draft.trim();
 
-        if (!Number.isInteger(parsed) || parsed < accountFirst || parsed >= accountLimit) {
-            return undefined;
-        }
+            if (trimmed.length > 0) {
+                onUpdate(editing, { name: trimmed });
+            }
 
-        return parsed;
-    };
+            setEditing(-1);
+        },
+        onBadge = (index: number, emoji: string | undefined) => {
+            onUpdate(index, { emoji });
 
-    const preview = useMemo(() => {
-        const index = parseIndex(draftIndex);
+            setPicking(-1);
+        },
+        onCreate = () => {
+            const index = parseIndex(draftIndex);
 
-        return index === undefined ? '' : vaultAddress(vault, index);
-    }, [vault, draftIndex]);
+            if (index === undefined) {
+                setError(T('Dashboard.Accounts.ErrorIndex', String(accountFirst), String(accountLimit - 1)));
 
-    const onEdit = (index: number, name: string) => {
-        setPicking(-1);
-        setEditing(index);
-        setDraft(name);
-    };
+                return;
+            }
 
-    const onSave = () => {
-        const trimmed = draft.trim();
+            if (accounts.some((item) => item.index === index)) {
+                setError(T('Dashboard.Accounts.ErrorExists'));
 
-        if (trimmed.length > 0) {
-            onUpdate(editing, { name: trimmed });
-        }
+                return;
+            }
 
-        setEditing(-1);
-    };
+            onSelect(index);
 
-    const onBadge = (index: number, emoji: string | undefined) => {
-        onUpdate(index, { emoji });
-
-        setPicking(-1);
-    };
-
-    const onCreate = () => {
-        const index = parseIndex(draftIndex);
-
-        if (index === undefined) {
-            setError(T('Dashboard.Accounts.ErrorIndex', String(accountFirst), String(accountLimit - 1)));
-
-            return;
-        }
-
-        if (accounts.some((item) => item.index === index)) {
-            setError(T('Dashboard.Accounts.ErrorExists'));
-
-            return;
-        }
-
-        onSelect(index);
-
-        setAdding(false);
-        setDraftIndex('');
-        setError('');
-    };
+            setAdding(false);
+            setDraftIndex('');
+            setError('');
+        };
 
     return (
         <Modal scroll onClose={onClose}>
@@ -206,9 +198,9 @@ export default function DashboardAccount({
                     <>
                         <ModalBody>
                             {accounts.map((item) => {
-                                const isActive = item.index === active;
-                                const name = item.name.length > 0 ? item.name : defaultAccountName(item.index);
-                                const hasBadge = item.emoji !== undefined && item.emoji.length > 0;
+                                const isActive = item.index === active,
+                                    name = item.name.length > 0 ? item.name : defaultAccountName(item.index),
+                                    hasBadge = item.emoji !== undefined && item.emoji.length > 0;
 
                                 if (picking === item.index) {
                                     return (

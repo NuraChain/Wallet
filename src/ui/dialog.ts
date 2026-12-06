@@ -1,21 +1,18 @@
 import { useEffect, useRef } from 'react';
 
-const stack: (() => void)[] = [];
+const stack: (() => void)[] = [],
+    onKeyDown = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || stack.length === 0) {
+            return;
+        }
 
-const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || stack.length === 0) {
-        return;
-    }
+        // Cancelled as well as stopped, so Android's back (utility/back.ts) can tell a dialog took it.
+        event.preventDefault();
+        event.stopPropagation();
 
-    // Cancelled as well as stopped, so Android's back (utility/back.ts) can tell a dialog took it.
-    event.preventDefault();
-    event.stopPropagation();
-
-    stack[stack.length - 1]();
-};
-
-const focusableSelector =
-    'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
+        stack.at(-1)?.();
+    },
+    focusableSelector = 'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 export const useDismiss = (active: boolean, onClose: () => void) => {
     const closeRef = useRef(onClose);
@@ -24,14 +21,13 @@ export const useDismiss = (active: boolean, onClose: () => void) => {
 
     useEffect(() => {
         if (!active) {
-            return undefined;
+            return;
         }
 
-        const opener = document.activeElement;
-
-        const close = () => {
-            closeRef.current();
-        };
+        const opener = document.activeElement,
+            close = () => {
+                closeRef.current();
+            };
 
         stack.push(close);
 
@@ -74,7 +70,7 @@ export const useDialog = (onClose: () => void) => {
         const panel = panelRef.current;
 
         if (panel === null) {
-            return undefined;
+            return;
         }
 
         const onTab = (event: KeyboardEvent) => {
@@ -90,15 +86,14 @@ export const useDialog = (onClose: () => void) => {
                 return;
             }
 
-            const first = items[0];
-            const last = items[items.length - 1];
-
-            const active = document.activeElement;
+            const first = items[0],
+                last = items.at(-1),
+                active = document.activeElement;
 
             if (event.shiftKey && (active === first || active === panel)) {
                 event.preventDefault();
 
-                last.focus();
+                last?.focus();
             } else if (!event.shiftKey && active === last) {
                 event.preventDefault();
 

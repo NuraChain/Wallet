@@ -13,7 +13,7 @@ export default function DashboardOffline({ error, at }: { error: boolean; at: nu
     const online = useOnline();
 
     if (online && !error) {
-        return undefined;
+        return;
     }
 
     return (

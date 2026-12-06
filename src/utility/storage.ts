@@ -12,7 +12,7 @@ interface EncryptedPayload {
 }
 
 const deriveKeyArgon2id = async (passphrase: string, salt: Uint8Array<ArrayBuffer>) => {
-    const bytes = await argon2id({ password: passphrase, salt, memorySize: 65536, iterations: 3, parallelism: 1, hashLength: 32, outputType: 'binary' });
+    const bytes = await argon2id({ hashLength: 32, iterations: 3, memorySize: 65_536, outputType: 'binary', parallelism: 1, password: passphrase, salt });
 
     return crypto.subtle.importKey('raw', new Uint8Array(bytes), 'AES-GCM', false, ['encrypt', 'decrypt']);
 };
@@ -26,23 +26,20 @@ export const removeValue = async (key: StorageKey) => platform.storage.remove([k
 export const removeValues = async (...keys: StorageKey[]) => platform.storage.remove(keys);
 
 export const setValueEncrypted = async (key: StorageKey, value: string, passphrase: string) => {
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12)),
+        salt = crypto.getRandomValues(new Uint8Array(16)),
+        cryptoKey = await deriveKeyArgon2id(passphrase, salt),
+        cipher = await crypto.subtle.encrypt({ iv, name: 'AES-GCM' }, cryptoKey, new TextEncoder().encode(value)),
+        toBase64 = (bytes: Uint8Array) => {
+            let binary = '';
 
-    const cryptoKey = await deriveKeyArgon2id(passphrase, salt);
-    const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cryptoKey, new TextEncoder().encode(value));
+            for (const byte of bytes) {
+                binary += String.fromCharCode(byte);
+            }
 
-    const toBase64 = (bytes: Uint8Array) => {
-        let binary = '';
-
-        for (const byte of bytes) {
-            binary += String.fromCharCode(byte);
-        }
-
-        return btoa(binary);
-    };
-
-    const payload: EncryptedPayload = { iv: toBase64(iv), salt: toBase64(salt), cipher: toBase64(new Uint8Array(cipher)), kdf: 'argon2id' };
+            return btoa(binary);
+        },
+        payload: EncryptedPayload = { cipher: toBase64(new Uint8Array(cipher)), iv: toBase64(iv), kdf: 'argon2id', salt: toBase64(salt) };
 
     await setValue(key, JSON.stringify(payload));
 };
@@ -51,24 +48,23 @@ export const getValueEncrypted = async (key: StorageKey, passphrase: string) => 
     const stored = await getValue(key);
 
     if (stored === undefined) {
-        return undefined;
+        return;
     }
 
     // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     const parsed = JSON.parse(stored) as EncryptedPayload;
 
     if (typeof parsed !== 'object' || !('salt' in parsed) || !('iv' in parsed) || !('cipher' in parsed)) {
-        return undefined;
+        return;
     }
 
     if (typeof parsed.salt !== 'string' || typeof parsed.iv !== 'string' || typeof parsed.cipher !== 'string') {
-        return undefined;
+        return;
     }
 
-    const fromBase64 = (value: string) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
-
-    const cryptoKey = await deriveKeyArgon2id(passphrase, fromBase64(parsed.salt));
-    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(parsed.iv) }, cryptoKey, fromBase64(parsed.cipher));
+    const fromBase64 = (value: string) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0)),
+        cryptoKey = await deriveKeyArgon2id(passphrase, fromBase64(parsed.salt)),
+        plain = await crypto.subtle.decrypt({ iv: fromBase64(parsed.iv), name: 'AES-GCM' }, cryptoKey, fromBase64(parsed.cipher));
 
     return new TextDecoder().decode(plain);
 };

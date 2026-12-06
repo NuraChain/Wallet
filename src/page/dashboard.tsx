@@ -1,7 +1,8 @@
 import { Navigate, useNavigate } from 'react-router';
 import { platform } from '../platform';
 import { AnimatePresence } from 'motion/react';
-import { ArrowLeftRight, Globe, Search, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Globe, Search, Wallet } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import ScrollArea from '../ui/scroll';
@@ -52,7 +53,7 @@ import { forgetSiteThemes, getSiteDevices, setSiteTheme } from '../core/browser'
 import { setPresenceScreen } from '../core/presence';
 import { siteNotices } from '../core/notice';
 
-import { getDirection, T } from '../utility/language';
+import { T, getDirection } from '../utility/language';
 import { discoverTokens, hideToken, loadHiddenTokens, loadTokens, readToken, saveHiddenTokens, saveTokens, unhideToken } from '../core/token';
 import { discoveryDue, discoveryKey, markDiscovered } from '../core/token.cache';
 import { accountFirst, defaultAccountName, loadAccounts, saveAccounts, saveActiveAccount } from '../utility/account';
@@ -67,79 +68,63 @@ import { Block } from '../ui/wrap';
 
 // Settings is reached from the wallet page, not from the bar, so it sits beside the wallet: the track slides one page
 // to it rather than across the browser and swap, which painted every frame of the way and made it lag.
-const navMap: { key: string }[] = [{ key: 'Settings' }, { key: 'Wallet' }, { key: 'Browser' }, { key: 'Swap' }];
-
-// The same in tabMap, since the browser it may leave out comes after the wallet.
-const walletIndex = navMap.findIndex((item) => item.key === 'Wallet');
-
-const navIcons: Record<string, LucideIcon | undefined> = { Wallet, Browser: Globe, Swap: ArrowLeftRight };
-
-const refreshLimit = 15_000;
+const navMap: { key: string }[] = [{ key: 'Settings' }, { key: 'Wallet' }, { key: 'Browser' }, { key: 'Swap' }],
+    // The same in tabMap, since the browser it may leave out comes after the wallet.
+    walletIndex = navMap.findIndex((item) => item.key === 'Wallet'),
+    navIcons: Record<string, LucideIcon | undefined> = { Browser: Globe, Swap: ArrowLeftRight, Wallet },
+    refreshLimit = 15_000;
 
 function DashboardView({ vault }: { vault: Vault }) {
-    const navigate = useNavigate();
+    const navigate = useNavigate(),
+        [active, setActive] = useState(walletIndex),
+        [account, setAccount] = useState(0),
+        [modal, setModal] = useState<DashboardModal>('none'),
+        [pageOpen, setPageOpen] = useState(false),
+        [searchPress, setSearchPress] = useState(0),
+        [biometric, setBiometric] = useState<{ kind: BiometricKind; on: boolean } | undefined>(undefined),
+        [link, setLink] = useState({ ticket: 0, url: '' }),
+        [network, setNetworkState] = useState(getNetwork()),
+        [tokenMap, setTokenMap] = useState<TokenMap>({}),
+        [loaded, setLoaded] = useState(false),
+        [scan, setScan] = useState(0),
+        lastScan = useRef(0),
+        [hidden, setHidden] = useState<HiddenMap>({}),
+        tokenRef = useRef(tokenMap),
+        hiddenRef = useRef(hidden),
+        [accounts, setAccounts] = useState<Account[]>([{ index: 0, name: defaultAccountName(0) }]),
+        address = useMemo(() => vaultAddress(vault, account), [vault, account]),
+        derivable = vaultDerivable(vault),
+        hasBrowser = useHasBrowser(),
+        // No in-app browser on iOS or in the extension popup; index into this, not navMap.
+        tabMap = useMemo(() => (hasBrowser ? navMap : navMap.filter((item) => item.key !== 'Browser')), [hasBrowser]),
+        [instant, setInstant] = useState(false),
+        goKey = useCallback(
+            (key: string) => {
+                const index = tabMap.findIndex((item) => item.key === key);
 
-    const [active, setActive] = useState(walletIndex);
-    const [account, setAccount] = useState(0);
-    const [modal, setModal] = useState<DashboardModal>('none');
-    const [pageOpen, setPageOpen] = useState(false);
-    const [searchPress, setSearchPress] = useState(0);
-    const [biometric, setBiometric] = useState<{ kind: BiometricKind; on: boolean } | undefined>(undefined);
-    const [link, setLink] = useState({ url: '', ticket: 0 });
-    const [network, setNetworkState] = useState(getNetwork());
-    const [tokenMap, setTokenMap] = useState<TokenMap>({});
-    const [loaded, setLoaded] = useState(false);
-    const [scan, setScan] = useState(0);
+                if (index === -1) {
+                    return;
+                }
 
-    const lastScan = useRef(0);
+                const browser = tabMap.findIndex((item) => item.key === 'Browser');
 
-    const [hidden, setHidden] = useState<HiddenMap>({});
+                // An open page is a native view that can only trail the slide a step behind, so switching to or from it is instant.
+                setInstant(pageOpen && (index === browser || active === browser));
+                setActive(index);
+            },
+            [tabMap, pageOpen, active]
+        ),
+        closeModal = useCallback(() => {
+            setModal('none');
+        }, []),
+        readBiometric = useCallback(async () => {
+            const kind = await biometricKind();
 
-    const tokenRef = useRef(tokenMap);
-    const hiddenRef = useRef(hidden);
-    const [accounts, setAccounts] = useState<Account[]>([{ index: 0, name: defaultAccountName(0) }]);
-
-    const address = useMemo(() => vaultAddress(vault, account), [vault, account]);
-
-    const derivable = vaultDerivable(vault);
-
-    const hasBrowser = useHasBrowser();
-
-    // No in-app browser on iOS or in the extension popup; index into this, not navMap.
-    const tabMap = useMemo(() => (hasBrowser ? navMap : navMap.filter((item) => item.key !== 'Browser')), [hasBrowser]);
-
-    const [instant, setInstant] = useState(false);
-
-    const goKey = useCallback(
-        (key: string) => {
-            const index = tabMap.findIndex((item) => item.key === key);
-
-            if (index === -1) {
-                return;
-            }
-
-            const browser = tabMap.findIndex((item) => item.key === 'Browser');
-
-            // An open page is a native view that can only trail the slide a step behind, so switching to or from it is instant.
-            setInstant(pageOpen && (index === browser || active === browser));
-            setActive(index);
-        },
-        [tabMap, pageOpen, active]
-    );
-
-    const closeModal = useCallback(() => {
-        setModal('none');
-    }, []);
-
-    const readBiometric = useCallback(async () => {
-        const kind = await biometricKind();
-
-        return kind === undefined ? undefined : { kind, on: await biometricEnabled() };
-    }, []);
-
-    const showBiometric = useCallback(async () => {
-        setBiometric(await readBiometric());
-    }, [readBiometric]);
+            return kind === undefined ? undefined : { kind, on: await biometricEnabled() };
+        }, []),
+        showBiometric = useCallback(async () => {
+            setBiometric(await readBiometric());
+        }, [readBiometric]);
 
     useEffect(() => {
         let live = true;
@@ -157,30 +142,24 @@ function DashboardView({ vault }: { vault: Vault }) {
 
     // Off needs nothing; on asks for the password, from which the device's copy is made.
     const onBiometric = () => {
-        if (biometric?.on === true) {
-            void disableBiometric().then(showBiometric);
-        } else {
-            setModal('biometric');
-        }
-    };
-
-    const current = accounts.find((item) => item.index === account);
-
-    const name = current?.name ?? defaultAccountName(account);
-    const emoji = current?.emoji ?? '';
-
-    const tracked = useMemo(() => tokenMap[network.chainId] ?? [], [tokenMap, network.chainId]);
-
-    const online = useOnline();
-
-    const prompt = useDappPrompt();
-
-    // The browser keeps the whole height and its own way back out; so does settings.
-    const barOn = tabMap[active].key !== 'Browser' && tabMap[active].key !== 'Settings';
+            if (biometric?.on === true) {
+                void disableBiometric().then(showBiometric);
+            } else {
+                setModal('biometric');
+            }
+        },
+        current = accounts.find((item) => item.index === account),
+        name = current?.name ?? defaultAccountName(account),
+        emoji = current?.emoji ?? '',
+        tracked = useMemo(() => tokenMap[network.chainId] ?? [], [tokenMap, network.chainId]),
+        online = useOnline(),
+        prompt = useDappPrompt(),
+        // The browser keeps the whole height and its own way back out; so does settings.
+        barOn = tabMap[active].key !== 'Browser' && tabMap[active].key !== 'Settings';
 
     // The browser answers for itself; every other tab steps back to the wallet, and the wallet lets the app close.
     useBack(() => {
-        const key = tabMap[active].key;
+        const { key } = tabMap[active];
 
         if (key === 'Wallet' || key === 'Browser') {
             return false;
@@ -194,7 +173,7 @@ function DashboardView({ vault }: { vault: Vault }) {
     const tab = tabMap[active].key;
 
     useEffect(() => {
-        setPresenceScreen({ tab, modal });
+        setPresenceScreen({ modal, tab });
 
         return () => {
             setPresenceScreen(undefined);
@@ -202,38 +181,32 @@ function DashboardView({ vault }: { vault: Vault }) {
     }, [tab, modal]);
 
     const barTabs = tabMap.flatMap((item) => {
-        const icon = navIcons[item.key];
+            const icon = navIcons[item.key];
 
-        return icon === undefined ? [] : [{ key: item.key, icon }];
-    });
-
-    const onSearch = () => {
-        goKey('Browser');
-        setSearchPress((value) => value + 1);
-    };
-
-    const native = useBalance(address, network);
-    const tokens = useTokens(address, network, tracked);
-    const prices = usePrices(network, native.formatted, tokens.tokens);
-    const history = useHistory(address, network, tracked);
-
-    const reads = useMemo(
-        () => ({
-            formatted: native.formatted,
-            loading: native.loading,
-
-            error: native.error || tokens.error,
-
-            at: native.at
+            return icon === undefined ? [] : [{ icon, key: item.key }];
         }),
-        [native.formatted, native.loading, native.error, native.at, tokens.error]
-    );
+        onSearch = () => {
+            goKey('Browser');
+            setSearchPress((value) => value + 1);
+        },
+        native = useBalance(address, network),
+        tokens = useTokens(address, network, tracked),
+        prices = usePrices(network, native.formatted, tokens.tokens),
+        history = useHistory(address, network, tracked),
+        reads = useMemo(
+            () => ({
+                at: native.at,
+                error: native.error || tokens.error,
+                formatted: native.formatted,
+                loading: native.loading
+            }),
+            [native.formatted, native.loading, native.error, native.at, tokens.error]
+        );
 
     useEffect(() => {
         const run = async () => {
-            const [stored, storedTokens, dismissed] = await Promise.all([loadAccounts(), loadTokens(), loadHiddenTokens()]);
-
-            const single = stored.accounts.find((item) => item.index === 0) ?? { index: 0, name: defaultAccountName(0) };
+            const [stored, storedTokens, dismissed] = await Promise.all([loadAccounts(), loadTokens(), loadHiddenTokens()]),
+                single = stored.accounts.find((item) => item.index === 0) ?? { index: 0, name: defaultAccountName(0) };
 
             setAccounts(derivable ? stored.accounts : [single]);
             setAccount(derivable ? stored.active : 0);
@@ -256,18 +229,18 @@ function DashboardView({ vault }: { vault: Vault }) {
 
     useEffect(() => {
         if (!loaded) {
-            return undefined;
+            return;
         }
 
         let live = true;
 
-        const sweepKey = discoveryKey(address, network.chainId);
-        const forced = scan !== lastScan.current;
+        const sweepKey = discoveryKey(address, network.chainId),
+            forced = scan !== lastScan.current;
 
         lastScan.current = scan;
 
         if (!online || (!forced && !discoveryDue(sweepKey))) {
-            return undefined;
+            return;
         }
 
         const run = async () => {
@@ -285,9 +258,9 @@ function DashboardView({ vault }: { vault: Vault }) {
                 return;
             }
 
-            const held = tokenRef.current;
-            const list = held[network.chainId] ?? [];
-            const fresh = found.filter((item) => !list.some((entry) => entry.address.toLowerCase() === item.address.toLowerCase()));
+            const held = tokenRef.current,
+                list = held[network.chainId] ?? [],
+                fresh = found.filter((item) => !list.some((entry) => entry.address.toLowerCase() === item.address.toLowerCase()));
 
             if (fresh.length === 0) {
                 return;
@@ -308,52 +281,51 @@ function DashboardView({ vault }: { vault: Vault }) {
     }, [loaded, address, network.chainId, scan, online]);
 
     const onAddToken = async (contract: string) => {
-        if (tracked.some((item) => item.address.toLowerCase() === contract.toLowerCase())) {
-            return T('Dashboard.Tokens.Exists');
-        }
-
-        try {
-            const token = await readToken(network.chainId, contract);
-
-            if (tracked.some((item) => item.address === token.address)) {
+            if (tracked.some((item) => item.address.toLowerCase() === contract.toLowerCase())) {
                 return T('Dashboard.Tokens.Exists');
             }
 
-            const next = { ...tokenMap, [network.chainId]: [...tracked, token] };
+            try {
+                const token = await readToken(network.chainId, contract);
+
+                if (tracked.some((item) => item.address === token.address)) {
+                    return T('Dashboard.Tokens.Exists');
+                }
+
+                const next = { ...tokenMap, [network.chainId]: [...tracked, token] };
+
+                setTokenMap(next);
+
+                await saveTokens(next);
+
+                const cleared = unhideToken(hidden, network.chainId, token.address);
+
+                if (cleared !== hidden) {
+                    setHidden(cleared);
+
+                    await saveHiddenTokens(cleared);
+                }
+
+                return '';
+            } catch {
+                return T('Dashboard.Tokens.NotFound');
+            }
+        },
+        onRemoveToken = (contract: string) => {
+            const next = { ...tokenMap, [network.chainId]: tracked.filter((item) => item.address !== contract) };
 
             setTokenMap(next);
 
-            await saveTokens(next);
+            void saveTokens(next);
 
-            const cleared = unhideToken(hidden, network.chainId, token.address);
+            const marked = hideToken(hidden, network.chainId, contract);
 
-            if (cleared !== hidden) {
-                setHidden(cleared);
+            if (marked !== hidden) {
+                setHidden(marked);
 
-                await saveHiddenTokens(cleared);
+                void saveHiddenTokens(marked);
             }
-
-            return '';
-        } catch {
-            return T('Dashboard.Tokens.NotFound');
-        }
-    };
-
-    const onRemoveToken = (contract: string) => {
-        const next = { ...tokenMap, [network.chainId]: tracked.filter((item) => item.address !== contract) };
-
-        setTokenMap(next);
-
-        void saveTokens(next);
-
-        const marked = hideToken(hidden, network.chainId, contract);
-
-        if (marked !== hidden) {
-            setHidden(marked);
-
-            void saveHiddenTokens(marked);
-        }
-    };
+        };
 
     useEffect(() => {
         void loadConnections();
@@ -410,88 +382,81 @@ function DashboardView({ vault }: { vault: Vault }) {
 
     // Capped by refreshLimit, since ethers only times out after five minutes; the token sweep is not awaited.
     const onRefresh = async () => {
-        setScan((value) => value + 1);
+            setScan((value) => value + 1);
 
-        await Promise.race([
-            Promise.all([native.refresh(), tokens.refresh(), history.refresh()]),
-            new Promise((resolve) => {
-                setTimeout(resolve, refreshLimit);
-            })
-        ]);
-    };
+            await Promise.race([
+                Promise.all([native.refresh(), tokens.refresh(), history.refresh()]),
+                new Promise((resolve) => {
+                    setTimeout(resolve, refreshLimit);
+                })
+            ]);
+        },
+        onSelectAccount = (index: number) => {
+            if (!accounts.some((item) => item.index === index)) {
+                const next = [...accounts, { index, name: defaultAccountName(index) }].sort((left, right) => left.index - right.index);
 
-    const onSelectAccount = (index: number) => {
-        if (!accounts.some((item) => item.index === index)) {
-            const next = [...accounts, { index, name: defaultAccountName(index) }].sort((left, right) => left.index - right.index);
+                setAccounts(next);
+
+                void saveAccounts(next);
+            }
+
+            setAccount(index);
+
+            void saveActiveAccount(index);
+        },
+        onUpdateAccount = (index: number, patch: Partial<Account>) => {
+            const next = accounts.some((item) => item.index === index)
+                ? accounts.map((item) => (item.index === index ? { ...item, ...patch } : item))
+                : [...accounts, { index, name: defaultAccountName(index), ...patch }].sort((left, right) => left.index - right.index);
 
             setAccounts(next);
 
             void saveAccounts(next);
-        }
+        },
+        onRemoveAccount = (index: number) => {
+            const next = accounts.filter((item) => item.index !== index);
 
-        setAccount(index);
+            if (index < accountFirst || next.length === 0) {
+                return;
+            }
 
-        void saveActiveAccount(index);
-    };
+            setAccounts(next);
 
-    const onUpdateAccount = (index: number, patch: Partial<Account>) => {
-        const next = accounts.some((item) => item.index === index)
-            ? accounts.map((item) => (item.index === index ? { ...item, ...patch } : item))
-            : [...accounts, { index, name: defaultAccountName(index), ...patch }].sort((left, right) => left.index - right.index);
+            void saveAccounts(next);
 
-        setAccounts(next);
+            if (account === index) {
+                setAccount(next[0].index);
 
-        void saveAccounts(next);
-    };
+                void saveActiveAccount(next[0].index);
+            }
+        },
+        onBrowse = (url: string) => {
+            if (!hasBrowser) {
+                void platform.openUrl(url).catch(() => undefined);
 
-    const onRemoveAccount = (index: number) => {
-        const next = accounts.filter((item) => item.index !== index);
+                return;
+            }
 
-        if (index < accountFirst || next.length === 0) {
-            return;
-        }
+            setLink((value) => ({ ticket: value.ticket + 1, url }));
 
-        setAccounts(next);
+            setModal('none');
 
-        void saveAccounts(next);
+            goKey('Browser');
+        },
+        onTransaction = (hash: string) => {
+            if (network.explorerUrl.length === 0) {
+                return;
+            }
 
-        if (account === index) {
-            setAccount(next[0].index);
-
-            void saveActiveAccount(next[0].index);
-        }
-    };
-
-    const onBrowse = (url: string) => {
-        if (!hasBrowser) {
-            void platform.openUrl(url).catch(() => undefined);
-
-            return;
-        }
-
-        setLink((value) => ({ url, ticket: value.ticket + 1 }));
-
-        setModal('none');
-
-        goKey('Browser');
-    };
-
-    const onTransaction = (hash: string) => {
-        if (network.explorerUrl.length === 0) {
-            return;
-        }
-
-        onBrowse(`${network.explorerUrl.replace(/\/+$/u, '')}/tx/${hash}`);
-    };
-
-    const onNetworkChange = () => {
-        setNetworkState(getNetwork());
-    };
-
-    const onSent = () => {
-        void native.refresh();
-        void tokens.refresh();
-    };
+            onBrowse(`${network.explorerUrl.replace(/\/+$/u, '')}/tx/${hash}`);
+        },
+        onNetworkChange = () => {
+            setNetworkState(getNetwork());
+        },
+        onSent = () => {
+            void native.refresh();
+            void tokens.refresh();
+        };
 
     return (
         <Screen enter='fade' backdrop>
@@ -700,7 +665,7 @@ function DashboardView({ vault }: { vault: Vault }) {
                     {barOn && (
                         <NavBar
                             key='nav'
-                            items={barTabs.map((item) => ({ key: item.key, label: T(`Dashboard.Nav.${item.key}`), icon: <item.icon /> }))}
+                            items={barTabs.map((item) => ({ icon: <item.icon />, key: item.key, label: T(`Dashboard.Nav.${item.key}`) }))}
                             selected={barTabs.some((item) => item.key === tabMap[active].key) ? tabMap[active].key : null}
                             onSelect={goKey}
                             action={hasBrowser ? <NavAction label={T('Dashboard.Nav.Search')} icon={<Search size={22} />} onClick={onSearch} /> : undefined}

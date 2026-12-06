@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
 import { cn } from '../utility/cn';
 import { layer } from './container';
 import { useIsPhone } from '../hook/platform';
 
-const minSize = 32;
-
-const edgeMap = { flush: '-inset-e-0.5', flushTop: '-inset-e-0.5 top-2', inset: 'inset-e-2 top-2' } as const;
+const minSize = 32,
+    edgeMap = { flush: '-inset-e-0.5', flushTop: '-inset-e-0.5 top-2', inset: 'inset-e-2 top-2' } as const;
 
 interface ScrollBarProps {
     viewportRef: RefObject<HTMLElement | null>;
@@ -21,59 +21,55 @@ export default function ScrollBar(props: ScrollBarProps) {
 }
 
 function ScrollThumb({ viewportRef, edge }: ScrollBarProps) {
-    const barRef = useRef<HTMLDivElement>(null);
-    const dragRef = useRef<{ origin: number; top: number } | undefined>(undefined);
+    const barRef = useRef<HTMLDivElement>(null),
+        dragRef = useRef<{ origin: number; top: number } | undefined>(undefined),
+        [size, setSize] = useState(0),
+        [dragging, setDragging] = useState(false),
+        measure = useCallback(() => {
+            const element = viewportRef.current;
 
-    const [size, setSize] = useState(0);
-    const [dragging, setDragging] = useState(false);
+            if (element === null) {
+                return;
+            }
 
-    const measure = useCallback(() => {
-        const element = viewportRef.current;
+            const scrollable = element.scrollHeight - element.clientHeight;
 
-        if (element === null) {
-            return;
-        }
+            if (scrollable <= 0) {
+                setSize(0);
 
-        const scrollable = element.scrollHeight - element.clientHeight;
+                return;
+            }
 
-        if (scrollable <= 0) {
-            setSize(0);
+            const next = Math.max((element.clientHeight / element.scrollHeight) * element.clientHeight, minSize);
 
-            return;
-        }
+            setSize((current) => (current === next ? current : next));
 
-        const next = Math.max((element.clientHeight / element.scrollHeight) * element.clientHeight, minSize);
-
-        setSize((current) => (current === next ? current : next));
-
-        if (barRef.current !== null) {
-            barRef.current.style.transform = `translateY(${(element.scrollTop / scrollable) * (element.clientHeight - next)}px)`;
-        }
-    }, [viewportRef]);
+            if (barRef.current !== null) {
+                barRef.current.style.transform = `translateY(${(element.scrollTop / scrollable) * (element.clientHeight - next)}px)`;
+            }
+        }, [viewportRef]);
 
     useEffect(() => {
         const element = viewportRef.current;
 
         if (element === null) {
-            return undefined;
+            return;
         }
 
         const observer = new ResizeObserver(() => {
-            measure();
-        });
+                measure();
+            }),
+            watch = () => {
+                observer.disconnect();
+                observer.observe(element);
 
-        const watch = () => {
-            observer.disconnect();
-            observer.observe(element);
+                for (const child of element.children) {
+                    observer.observe(child);
+                }
 
-            for (const child of element.children) {
-                observer.observe(child);
-            }
-
-            measure();
-        };
-
-        const mutations = new MutationObserver(watch);
+                measure();
+            },
+            mutations = new MutationObserver(watch);
 
         watch();
 
@@ -94,48 +90,46 @@ function ScrollThumb({ viewportRef, edge }: ScrollBarProps) {
     }, [measure, size]);
 
     const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-        const element = viewportRef.current;
+            const element = viewportRef.current;
 
-        if (element === null) {
-            return;
-        }
+            if (element === null) {
+                return;
+            }
 
-        dragRef.current = { origin: event.clientY, top: element.scrollTop };
+            dragRef.current = { origin: event.clientY, top: element.scrollTop };
 
-        event.currentTarget.setPointerCapture(event.pointerId);
+            event.currentTarget.setPointerCapture(event.pointerId);
 
-        setDragging(true);
-    };
+            setDragging(true);
+        },
+        onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+            const drag = dragRef.current,
+                element = viewportRef.current;
 
-    const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-        const drag = dragRef.current;
-        const element = viewportRef.current;
+            if (drag === undefined || element === null) {
+                return;
+            }
 
-        if (drag === undefined || element === null) {
-            return;
-        }
+            const track = element.clientHeight - size;
 
-        const track = element.clientHeight - size;
+            if (track <= 0) {
+                return;
+            }
 
-        if (track <= 0) {
-            return;
-        }
+            element.scrollTop = drag.top + ((event.clientY - drag.origin) / track) * (element.scrollHeight - element.clientHeight);
+        },
+        onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+            dragRef.current = undefined;
 
-        element.scrollTop = drag.top + ((event.clientY - drag.origin) / track) * (element.scrollHeight - element.clientHeight);
-    };
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                event.currentTarget.releasePointerCapture(event.pointerId);
+            }
 
-    const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-        dragRef.current = undefined;
-
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-            event.currentTarget.releasePointerCapture(event.pointerId);
-        }
-
-        setDragging(false);
-    };
+            setDragging(false);
+        };
 
     if (size === 0) {
-        return undefined;
+        return;
     }
 
     return (

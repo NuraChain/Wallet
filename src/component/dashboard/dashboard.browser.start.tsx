@@ -54,12 +54,10 @@ export default function DashboardBrowserStart({
     onFavoriteSave: (item: BrowserFavorite) => void;
     onFavoriteRemove: (id: string) => void;
 }) {
-    const viewportRef = useRef<HTMLDivElement>(null);
-
-    const [editing, setEditing] = useState(false);
-
-    const [editor, setEditor] = useState<BrowserFavorite | boolean>(false);
-    const [removing, setRemoving] = useState<BrowserFavorite | undefined>(undefined);
+    const viewportRef = useRef<HTMLDivElement>(null),
+        [editing, setEditing] = useState(false),
+        [editor, setEditor] = useState<BrowserFavorite | boolean>(false),
+        [removing, setRemoving] = useState<BrowserFavorite | undefined>(undefined);
 
     return (
         <Vertical relative fill='both'>

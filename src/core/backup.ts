@@ -18,40 +18,38 @@ export const backupDue = (stored: string | undefined, now: number) => {
 };
 
 /* Hidden until the store is read, so a closed reminder never flashes as the dashboard opens. */
-let due = false;
+let due = false,
+    timer: ReturnType<typeof setTimeout> | undefined;
 
-let timer: ReturnType<typeof setTimeout> | undefined;
+const listeners = new Set<() => void>(),
+    settle = (stored: string | undefined) => {
+        clearTimeout(timer);
 
-const listeners = new Set<() => void>();
+        timer = undefined;
 
-const settle = (stored: string | undefined) => {
-    clearTimeout(timer);
+        const now = Date.now(),
+            next = backupDue(stored, now);
 
-    timer = undefined;
+        // A wallet left open for days is asked again when the week is up.
+        if (!next) {
+            timer = setTimeout(
+                () => {
+                    settle(stored);
+                },
+                Number(stored) + backupGap - now
+            );
+        }
 
-    const now = Date.now();
-    const next = backupDue(stored, now);
+        if (next === due) {
+            return;
+        }
 
-    // A wallet left open for days is asked again when the week is up.
-    if (!next) {
-        timer = setTimeout(
-            () => {
-                settle(stored);
-            },
-            Number(stored) + backupGap - now
-        );
-    }
+        due = next;
 
-    if (next === due) {
-        return;
-    }
-
-    due = next;
-
-    for (const listener of listeners) {
-        listener();
-    }
-};
+        for (const listener of listeners) {
+            listener();
+        }
+    };
 
 export const loadBackupReminder = async () => {
     settle(await getValue('Wallet.BackupReminder').catch(() => undefined));

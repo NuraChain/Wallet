@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ChevronDown, ArrowDownLeft, ArrowUpRight, Gift, Settings, List, LayoutGrid, User, type LucideIcon } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChevronDown, Gift, LayoutGrid, List, Settings, User } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 import TokenIcon from '../../ui/token.icon';
 import CopyButton from '../../ui/copy';
@@ -81,65 +82,56 @@ export default function DashboardWallet({
     onTransaction: (hash: string) => void;
     onOverview: () => void;
 }) {
-    const [tab, setTab] = useState<TabKey>('token');
+    const [tab, setTab] = useState<TabKey>('token'),
+        totalKnown = native.at > 0 && totalAt > 0,
+        headline = () => {
+            if (totalLoading || native.loading) {
+                return '…';
+            }
 
-    const totalKnown = native.at > 0 && totalAt > 0;
+            if (totalKnown) {
+                return formatUsd(total);
+            }
 
-    const headline = () => {
-        if (totalLoading || native.loading) {
-            return '…';
-        }
+            return native.at > 0 ? `${trimAmount(native.formatted)} ${network.symbol}` : unknownAmount;
+        },
+        nativeAmount = () => {
+            if (native.loading) {
+                return '…';
+            }
 
-        if (totalKnown) {
-            return formatUsd(total);
-        }
+            return native.at > 0 ? trimAmount(native.formatted) : unknownAmount;
+        },
+        tabMap = [
+            { key: 'token', label: T('Dashboard.Tokens.Title') },
+            { key: 'nft', label: T('Dashboard.Wallet.Nft') },
+            { key: 'activity', label: T('Dashboard.Wallet.Activity') }
+        ] as const,
+        trailingMap: Record<TabKey, { icon: LucideIcon; onClick: () => void } | undefined> = {
+            activity: { icon: List, onClick: onOverview },
+            nft: undefined,
+            token: { icon: LayoutGrid, onClick: onTokens }
+        },
+        trailing = trailingMap[tab],
+        actionMap: { key: string; icon: LucideIcon; primary: boolean; onClick: () => void }[] = [
+            { icon: ArrowUpRight, key: 'Dashboard.Send.Title', onClick: onSend, primary: true },
+            { icon: ArrowDownLeft, key: 'Dashboard.Receive.Title', onClick: onReceive, primary: false },
+            { icon: Gift, key: 'Dashboard.Redeem.Title', onClick: onRedeem, primary: false }
+        ],
+        rowPrice = (coinId: string) => {
+            const price = prices[coinId];
 
-        return native.at > 0 ? `${trimAmount(native.formatted)} ${network.symbol}` : unknownAmount;
-    };
+            return price === undefined ? undefined : formatUsd(price);
+        },
+        rowValue = (coinId: string, formatted: string) => {
+            const price = prices[coinId];
 
-    const nativeAmount = () => {
-        if (native.loading) {
-            return '…';
-        }
+            if (price === undefined) {
+                return;
+            }
 
-        return native.at > 0 ? trimAmount(native.formatted) : unknownAmount;
-    };
-
-    const tabMap = [
-        { key: 'token', label: T('Dashboard.Tokens.Title') },
-        { key: 'nft', label: T('Dashboard.Wallet.Nft') },
-        { key: 'activity', label: T('Dashboard.Wallet.Activity') }
-    ] as const;
-
-    const trailingMap: Record<TabKey, { icon: LucideIcon; onClick: () => void } | undefined> = {
-        token: { icon: LayoutGrid, onClick: onTokens },
-        nft: undefined,
-        activity: { icon: List, onClick: onOverview }
-    };
-
-    const trailing = trailingMap[tab];
-
-    const actionMap: { key: string; icon: LucideIcon; primary: boolean; onClick: () => void }[] = [
-        { key: 'Dashboard.Send.Title', icon: ArrowUpRight, primary: true, onClick: onSend },
-        { key: 'Dashboard.Receive.Title', icon: ArrowDownLeft, primary: false, onClick: onReceive },
-        { key: 'Dashboard.Redeem.Title', icon: Gift, primary: false, onClick: onRedeem }
-    ];
-
-    const rowPrice = (coinId: string) => {
-        const price = prices[coinId];
-
-        return price === undefined ? undefined : formatUsd(price);
-    };
-
-    const rowValue = (coinId: string, formatted: string) => {
-        const price = prices[coinId];
-
-        if (price === undefined) {
-            return undefined;
-        }
-
-        return formatUsd(Number(formatted) * price);
-    };
+            return formatUsd(Number(formatted) * price);
+        };
 
     return (
         <Vertical mt={2} squeeze='y' grow gap={4}>

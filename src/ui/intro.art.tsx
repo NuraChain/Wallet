@@ -1,23 +1,19 @@
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
+import type { ReactNode } from 'react';
 
-const artSize = 'h-56 max-h-[56%] w-auto max-w-full sm:h-64 md:h-72';
-
-// The theme's own colours, read where the art is drawn, so both themes paint it without a copy of their own.
-const accent = { stopColor: 'var(--color-txt-accent)' };
-const primary = { stopColor: 'var(--color-btn-primary)' };
-const deep = { stopColor: 'var(--color-btn-primary-active)' };
-const light = { stopColor: 'var(--color-txt-on-primary)' };
-
-// The accent darkens on a light page, so a lit face and a glow take the logo's cyan and a cast shadow takes black: neither changes with the theme.
-const cyan = { stopColor: 'var(--color-logo-ink)' };
-const black = { stopColor: 'var(--color-tint-dark)' };
-
-const ink = 'var(--color-txt-on-primary)';
-
-// A gradient's id is looked up across the whole document, and two slides are on screen at once while they swap.
-const useArtId = () => `art${useId().replaceAll(/[^\w-]/gu, '')}`;
-
-const round = (value: number) => Math.round(value * 10) / 10;
+const artSize = 'h-56 max-h-[56%] w-auto max-w-full sm:h-64 md:h-72',
+    // The theme's own colours, read where the art is drawn, so both themes paint it without a copy of their own.
+    accent = { stopColor: 'var(--color-txt-accent)' },
+    primary = { stopColor: 'var(--color-btn-primary)' },
+    deep = { stopColor: 'var(--color-btn-primary-active)' },
+    light = { stopColor: 'var(--color-txt-on-primary)' },
+    // The accent darkens on a light page, so a lit face and a glow take the logo's cyan and a cast shadow takes black: neither changes with the theme.
+    cyan = { stopColor: 'var(--color-logo-ink)' },
+    black = { stopColor: 'var(--color-tint-dark)' },
+    ink = 'var(--color-txt-on-primary)',
+    // A gradient's id is looked up across the whole document, and two slides are on screen at once while they swap.
+    useArtId = () => `art${useId().replaceAll(/[^\w-]/gu, '')}`,
+    round = (value: number) => Math.round(value * 10) / 10;
 
 /** What every scene is painted with: the logo's cyan-to-blue, a darker side for depth, a glow behind, and the light that falls from the upper left. */
 function ArtDefs({ id, children }: { id: string; children?: ReactNode }) {
@@ -103,8 +99,8 @@ function Backdrop({ id }: { id: string }) {
 }
 
 function Sparkle({ id, x, y, size }: { id: string; x: number; y: number; size: number }) {
-    const s = size;
-    const waist = s * 0.14;
+    const s = size,
+        waist = s * 0.14;
 
     return (
         <>
@@ -164,38 +160,31 @@ function Tile({ id, x, y, children }: { id: string; x: number; y: number; childr
 
 // The globe's grid as seen from a little above the equator. Only the near half of each circle is drawn, so the lines lie on a ball and not through it.
 const graticule = (() => {
-    const radius = 44;
-    const tilt = (22 * Math.PI) / 180;
+        const radius = 44,
+            tilt = (22 * Math.PI) / 180,
+            meridians = [0, 30, 60, 90, 120, 150].map((degrees) => {
+                const longitude = (degrees * Math.PI) / 180,
+                    turn = Math.atan2(Math.sin(longitude) * Math.sin(tilt), Math.cos(longitude)),
+                    x = radius * Math.sin(turn),
+                    y = radius * Math.cos(turn);
 
-    const meridians = [0, 30, 60, 90, 120, 150].map((degrees) => {
-        const longitude = (degrees * Math.PI) / 180;
-        const turn = Math.atan2(Math.sin(longitude) * Math.sin(tilt), Math.cos(longitude));
+                return `M${round(100 + x)} ${round(100 - y)} A${round(radius * Math.sin(longitude) * Math.cos(tilt))} ${radius} ${round((turn * 180) / Math.PI)} 0 0 ${round(100 - x)} ${round(100 + y)}`;
+            }),
+            parallels = [-60, -30, 0, 30, 60].map((degrees) => {
+                const latitude = (degrees * Math.PI) / 180,
+                    rx = radius * Math.cos(latitude),
+                    ry = rx * Math.sin(tilt),
+                    // Where the circle goes over the edge of the ball, as the sine of its angle round the ellipse.
+                    edge = -Math.tan(latitude) * Math.tan(tilt),
+                    reach = rx * Math.sqrt(1 - edge * edge),
+                    y = round(100 - radius * Math.sin(latitude) * Math.cos(tilt) + ry * edge);
 
-        const x = radius * Math.sin(turn);
-        const y = radius * Math.cos(turn);
+                return `M${round(100 - reach)} ${y} A${round(rx)} ${round(ry)} 0 ${edge < 0 ? 1 : 0} 0 ${round(100 + reach)} ${y}`;
+            });
 
-        return `M${round(100 + x)} ${round(100 - y)} A${round(radius * Math.sin(longitude) * Math.cos(tilt))} ${radius} ${round((turn * 180) / Math.PI)} 0 0 ${round(100 - x)} ${round(100 + y)}`;
-    });
-
-    const parallels = [-60, -30, 0, 30, 60].map((degrees) => {
-        const latitude = (degrees * Math.PI) / 180;
-
-        const rx = radius * Math.cos(latitude);
-        const ry = rx * Math.sin(tilt);
-
-        // Where the circle goes over the edge of the ball, as the sine of its angle round the ellipse.
-        const edge = -Math.tan(latitude) * Math.tan(tilt);
-
-        const reach = rx * Math.sqrt(1 - edge * edge);
-        const y = round(100 - radius * Math.sin(latitude) * Math.cos(tilt) + ry * edge);
-
-        return `M${round(100 - reach)} ${y} A${round(rx)} ${round(ry)} 0 ${edge < 0 ? 1 : 0} 0 ${round(100 + reach)} ${y}`;
-    });
-
-    return [...meridians, ...parallels].join(' ');
-})();
-
-const orbit = { far: 'M20 100 A80 28 0 0 1 180 100', near: 'M20 100 A80 28 0 0 0 180 100', turn: 'rotate(-20 100 100)' };
+        return [...meridians, ...parallels].join(' ');
+    })(),
+    orbit = { far: 'M20 100 A80 28 0 0 1 180 100', near: 'M20 100 A80 28 0 0 0 180 100', turn: 'rotate(-20 100 100)' };
 
 export function IntroArtConnect() {
     const id = useArtId();
@@ -306,22 +295,19 @@ export function IntroArtConnect() {
 
 // Round the ring clockwise from twelve o'clock, as on a clock face.
 const ringOf = (radius: number, offset: number) =>
-    Array.from({ length: 6 }, (_, index) => {
-        const angle = -Math.PI / 2 + offset + (index * Math.PI) / 3;
+        Array.from({ length: 6 }, (_, index) => {
+            const angle = -Math.PI / 2 + offset + (index * Math.PI) / 3;
 
-        return { x: round(100 + Math.cos(angle) * radius), y: round(100 + Math.sin(angle) * radius), index };
-    });
-
-// The peers sit on the backdrop's dashed ring and the far nodes on its outer one, so the rings read as part of the network.
-const peers = ringOf(72, 0);
-const relays = ringOf(72 * Math.cos(Math.PI / 6), Math.PI / 6);
-const outposts = ringOf(88, Math.PI / 6);
-
-const line = (points: { x: number; y: number }[]) => points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x} ${point.y}`).join(' ');
-
-const mesh = `${line(peers)} Z`;
-const web = `${line(peers.flatMap((peer, index) => [peer, outposts[index]]))} Z`;
-const spokes = peers.map((peer) => `M100 100 L${peer.x} ${peer.y}`).join(' ');
+            return { index, x: round(100 + Math.cos(angle) * radius), y: round(100 + Math.sin(angle) * radius) };
+        }),
+    // The peers sit on the backdrop's dashed ring and the far nodes on its outer one, so the rings read as part of the network.
+    peers = ringOf(72, 0),
+    relays = ringOf(72 * Math.cos(Math.PI / 6), Math.PI / 6),
+    outposts = ringOf(88, Math.PI / 6),
+    line = (points: { x: number; y: number }[]) => points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x} ${point.y}`).join(' '),
+    mesh = `${line(peers)} Z`,
+    web = `${line(peers.flatMap((peer, index) => [peer, outposts[index]]))} Z`,
+    spokes = peers.map((peer) => `M100 100 L${peer.x} ${peer.y}`).join(' ');
 
 export function IntroArtDecentralized() {
     const id = useArtId();
@@ -414,9 +400,8 @@ export function IntroArtDecentralized() {
     );
 }
 
-const shield = 'M100 24 C118 35 138 42 158 44 V98 C158 136 134 162 100 177 C66 162 42 136 42 98 V44 C62 42 82 35 100 24 Z';
-
-const shackle = 'M86 100 V85 A14 14 0 0 1 114 85 V100';
+const shackle = 'M86 100 V85 A14 14 0 0 1 114 85 V100',
+    shield = 'M100 24 C118 35 138 42 158 44 V98 C158 136 134 162 100 177 C66 162 42 136 42 98 V44 C62 42 82 35 100 24 Z';
 
 export function IntroArtSecure() {
     const id = useArtId();

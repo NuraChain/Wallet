@@ -23,15 +23,14 @@ export default function DashboardActivity({
     canOpen: boolean;
     onOpen: (hash: string) => void;
 }) {
-    const online = useOnline();
+    const online = useOnline(),
+        emptyText = () => {
+            if (!online) {
+                return T('Dashboard.Activity.Offline');
+            }
 
-    const emptyText = () => {
-        if (!online) {
-            return T('Dashboard.Activity.Offline');
-        }
-
-        return notice.length > 0 ? T('Dashboard.Activity.Unavailable') : T('Dashboard.Activity.Empty');
-    };
+            return notice.length > 0 ? T('Dashboard.Activity.Unavailable') : T('Dashboard.Activity.Empty');
+        };
 
     return (
         <Vertical gap={2}>

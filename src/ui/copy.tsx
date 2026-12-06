@@ -31,42 +31,37 @@ export default function CopyButton({
     width?: 'full';
     children?: ReactNode;
 }) {
-    const clipboard = useClipboard();
+    const clipboard = useClipboard(),
+        done = clipboard.state === 'done',
+        away = { filter: blur.icon, opacity: 0, transform: `scale(${scale.icon})` },
+        shown = { filter: 'blur(0px)', opacity: 1, transform: 'scale(1)', transition: transition.swap },
+        announced = () => {
+            if (clipboard.state === 'idle') {
+                return '';
+            }
 
-    const done = clipboard.state === 'done';
+            if (clipboard.state === 'failed') {
+                return failedText.length > 0 ? failedText : T('Dashboard.CopyFailed');
+            }
 
-    const away = { opacity: 0, filter: blur.icon, transform: `scale(${scale.icon})` };
-    const shown = { opacity: 1, filter: 'blur(0px)', transform: 'scale(1)', transition: transition.swap };
-
-    const announced = () => {
-        if (clipboard.state === 'idle') {
-            return '';
-        }
-
-        if (clipboard.state === 'failed') {
-            return failedText.length > 0 ? failedText : T('Dashboard.CopyFailed');
-        }
-
-        return doneText.length > 0 ? doneText : T('Dashboard.Copied');
-    };
-
-    const glyph = (
-        <span className='relative flex size-5 shrink-0 items-center justify-center'>
-            <AnimatePresence initial={false}>
-                <motion.span
-                    key={done ? 'done' : 'copy'}
-                    initial={away}
-                    animate={shown}
-                    exit={{ ...away, transition: transition.swap }}
-                    className={done ? 'absolute text-txt-normal' : 'absolute'}
-                >
-                    {done ? <Check size={18} /> : <Copy size={18} />}
-                </motion.span>
-            </AnimatePresence>
-        </span>
-    );
-
-    const bare = subtle ? 'inlineSubtle' : 'inlineRow';
+            return doneText.length > 0 ? doneText : T('Dashboard.Copied');
+        },
+        glyph = (
+            <span className='relative flex size-5 shrink-0 items-center justify-center'>
+                <AnimatePresence initial={false}>
+                    <motion.span
+                        key={done ? 'done' : 'copy'}
+                        initial={away}
+                        animate={shown}
+                        exit={{ ...away, transition: transition.swap }}
+                        className={done ? 'absolute text-txt-normal' : 'absolute'}
+                    >
+                        {done ? <Check size={18} /> : <Copy size={18} />}
+                    </motion.span>
+                </AnimatePresence>
+            </span>
+        ),
+        bare = subtle ? 'inlineSubtle' : 'inlineRow';
 
     return (
         <Button

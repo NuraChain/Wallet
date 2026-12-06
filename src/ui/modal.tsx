@@ -1,4 +1,5 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef } from 'react';
+import type { ReactNode } from 'react';
 
 import { motion } from 'motion/react';
 import { X } from 'lucide-react';
@@ -15,9 +16,9 @@ import { inset, layer } from './container';
 import { scale, spring, transition } from './motion';
 
 const widthMap = {
-    panel: 'w-80 sm:w-96 lg:w-112',
+    full: 'size-full',
     narrow: 'w-72 sm:w-80',
-    full: 'size-full'
+    panel: 'w-80 sm:w-96 lg:w-112'
 } as const;
 
 export function Modal({
@@ -37,36 +38,34 @@ export function Modal({
     align?: 'center';
     children: ReactNode;
 }) {
-    const { panelRef } = useDialog(onClose);
-
-    const shrunk = `scale(${scale.dialog})`;
-
-    const panel = (
-        <motion.div
-            ref={panelRef}
-            role='dialog'
-            tabIndex={-1}
-            initial={{ opacity: 0, transform: shrunk }}
-            animate={{
-                opacity: 1,
-                transform: 'scale(1)',
-                transition: { ...spring.surface, opacity: transition.reveal },
-                transitionEnd: { transform: 'none' }
-            }}
-            exit={{ opacity: 0, transform: ['scale(1)', shrunk], transition: transition.dismiss }}
-            className={cn(
-                surfacePanel,
-                'pointer-events-auto flex max-w-full flex-col gap-3 rounded-dialog p-5 shadow-float outline-none',
-                widthMap[width],
-                scroll && 'max-h-full overflow-y-auto',
-                padding === 'none' && 'p-0',
-                gap === 2 && 'gap-2',
-                align === 'center' && 'items-center'
-            )}
-        >
-            {children}
-        </motion.div>
-    );
+    const { panelRef } = useDialog(onClose),
+        shrunk = `scale(${scale.dialog})`,
+        panel = (
+            <motion.div
+                ref={panelRef}
+                role='dialog'
+                tabIndex={-1}
+                initial={{ opacity: 0, transform: shrunk }}
+                animate={{
+                    opacity: 1,
+                    transform: 'scale(1)',
+                    transition: { ...spring.surface, opacity: transition.reveal },
+                    transitionEnd: { transform: 'none' }
+                }}
+                exit={{ opacity: 0, transform: ['scale(1)', shrunk], transition: transition.dismiss }}
+                className={cn(
+                    surfacePanel,
+                    'pointer-events-auto flex max-w-full flex-col gap-3 rounded-dialog p-5 shadow-float outline-none',
+                    widthMap[width],
+                    scroll && 'max-h-full overflow-y-auto',
+                    padding === 'none' && 'p-0',
+                    gap === 2 && 'gap-2',
+                    align === 'center' && 'items-center'
+                )}
+            >
+                {children}
+            </motion.div>
+        );
 
     return (
         <>
@@ -118,19 +117,17 @@ export function ModalHeader({
     width?: 'full';
     onClose: () => void;
 }) {
-    const Group = leading === undefined ? Vertical : Horizontal;
-
-    const heading = <Text as='h2' variant='title' squeeze='x' size={titleSize} truncate={truncate} text={title} />;
-
-    const closer = close !== 'none' && (
-        <Button
-            variant={close === 'chip' ? 'chip' : 'muted'}
-            size={close === 'chip' ? 'iconChip' : 'icon'}
-            onClick={onClose}
-            shrink={false}
-            icon={<X size={20} />}
-        />
-    );
+    const Group = leading === undefined ? Vertical : Horizontal,
+        heading = <Text as='h2' variant='title' squeeze='x' size={titleSize} truncate={truncate} text={title} />,
+        closer = close !== 'none' && (
+            <Button
+                variant={close === 'chip' ? 'chip' : 'muted'}
+                size={close === 'chip' ? 'iconChip' : 'icon'}
+                onClick={onClose}
+                shrink={false}
+                icon={<X size={20} />}
+            />
+        );
 
     return (
         <Horizontal shrink={false} align='center' justify='between' gap={3} width={width}>

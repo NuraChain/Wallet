@@ -74,9 +74,8 @@ export const getSiteDevices = async (origin: string): Promise<SiteDevice[]> => {
         return [];
     }
 
-    const held = (await getBrowserFavorites().catch(() => [])).filter((item) => originOf(item.url) === origin);
-
-    const devices: SiteDevice[] = [];
+    const held = (await getBrowserFavorites().catch(() => [])).filter((item) => originOf(item.url) === origin),
+        devices: SiteDevice[] = [];
 
     if (held.some((item) => item.microphone === true)) {
         devices.push('microphone');
@@ -130,7 +129,7 @@ interface BrowserBridge {
     /** The ink the system draws its status bar in: `dark`, `light`, or empty for its own choice. */
     setBarInk?: (ink: string) => void;
 
-    /** iOS only, answered through `__nuraExportDone(ticket, outcome)`: a picture into Photos, text through the Files save sheet. */
+    /** IOS only, answered through `__nuraExportDone(ticket, outcome)`: a picture into Photos, text through the Files save sheet. */
     saveImage?: (ticket: string, base64Png: string) => void;
     saveText?: (ticket: string, text: string, name: string) => void;
 }
@@ -160,9 +159,8 @@ export const closeBrowserLayers = () => {
 
     const run = async () => {
         try {
-            const { getAllWebviews } = await import('@tauri-apps/api/webview');
-
-            const views = await getAllWebviews();
+            const { getAllWebviews } = await import('@tauri-apps/api/webview'),
+                views = await getAllWebviews();
 
             await Promise.all(views.filter((view) => view.label.startsWith('nura-browser-')).map(async (view) => view.close()));
         } catch {
@@ -213,95 +211,92 @@ export const getNativeTab = (id: string): NativeTab | undefined => {
         forwardTab !== undefined
     ) {
         return {
-            open: (url, visible, x, y, width, height) => {
-                openTab.call(bridge, id, url, visible, x, y, width, height);
-            },
-            setBounds: (x, y, width, height) => {
-                boundsTab.call(bridge, id, x, y, width, height);
+            back: () => {
+                backTab.call(bridge, id);
             },
             close: () => {
                 closeTab.call(bridge, id);
             },
-            setVisible: (visible) => {
-                visibleTab.call(bridge, id, visible);
+            forward: () => {
+                forwardTab.call(bridge, id);
+            },
+            hides: true,
+            open: (url, visible, x, y, width, height) => {
+                openTab.call(bridge, id, url, visible, x, y, width, height);
             },
             reload: () => {
                 reloadTab.call(bridge, id);
             },
-            back: () => {
-                backTab.call(bridge, id);
+            setBounds: (x, y, width, height) => {
+                boundsTab.call(bridge, id, x, y, width, height);
             },
-            forward: () => {
-                forwardTab.call(bridge, id);
-            },
-            hides: true
+            setVisible: (visible) => {
+                visibleTab.call(bridge, id, visible);
+            }
         };
     }
 
     const { setVisible } = bridge;
 
     return {
-        open: (url, visible, x, y, width, height) => {
-            bridge.open(url, x, y, width, height);
-        },
-        setBounds: (x, y, width, height) => {
-            bridge.setBounds(x, y, width, height);
+        back: () => {
+            bridge.back();
         },
         close: () => {
             bridge.close();
         },
-        setVisible: (visible) => {
-            setVisible?.call(bridge, visible);
+        forward: () => {
+            bridge.forward();
+        },
+        hides: setVisible !== undefined,
+        open: (url, visible, x, y, width, height) => {
+            bridge.open(url, x, y, width, height);
         },
         reload: () => {
             bridge.reload();
         },
-        back: () => {
-            bridge.back();
+        setBounds: (x, y, width, height) => {
+            bridge.setBounds(x, y, width, height);
         },
-        forward: () => {
-            bridge.forward();
-        },
-        hides: setVisible !== undefined
+        setVisible: (visible) => {
+            setVisible?.call(bridge, visible);
+        }
     };
 };
 
 /* A page's colour is kept until it sends another, and worn only while its page is in view. */
 const themes = new Map<string, string>();
 
-let shownPage = '';
-let tint = '';
+let shownPage = '',
+    tint = '',
+    tintAt = 0,
+    tintTimer: ReturnType<typeof setTimeout> | undefined;
 
-let tintAt = 0;
-let tintTimer: ReturnType<typeof setTimeout> | undefined;
+const tintListeners = new Set<() => void>(),
+    /* Throttles colour changes so a page that changes every frame cannot flash the header. */
+    tintGap = 300,
+    wear = () => {
+        if (tintTimer !== undefined) {
+            clearTimeout(tintTimer);
 
-const tintListeners = new Set<() => void>();
+            tintTimer = undefined;
+        }
 
-/* Throttles colour changes so a page that changes every frame cannot flash the header. */
-const tintGap = 300;
+        const next = themes.get(shownPage) ?? '';
 
-const wear = () => {
-    if (tintTimer !== undefined) {
-        clearTimeout(tintTimer);
+        if (next === tint) {
+            return;
+        }
 
-        tintTimer = undefined;
-    }
+        tint = next;
+        tintAt = Date.now();
 
-    const next = themes.get(shownPage) ?? '';
+        window.__nuraBrowser?.setBarInk?.(next.length > 0 ? inkOn(next) : '');
 
-    if (next === tint) {
-        return;
-    }
-
-    tint = next;
-    tintAt = Date.now();
-
-    window.__nuraBrowser?.setBarInk?.(next.length > 0 ? inkOn(next) : '');
-
-    for (const listener of tintListeners) {
-        listener();
-    }
-};
+        for (const listener of tintListeners) {
+            listener();
+        }
+    };
 
 export const setSiteTheme = (label: string, color: string) => {
     if (color.length > 0) {

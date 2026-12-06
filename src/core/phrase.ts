@@ -2,10 +2,9 @@ export const phraseLengths = [12, 24] as const;
 
 export type PhraseLength = (typeof phraseLengths)[number];
 
-const longest = 24;
-
-/* `1. abandon`-style numbering; no word on the list contains a digit. */
-const numbering = /^\d+[.):-]?/u;
+const longest = 24,
+    /* `1. abandon`-style numbering; no word on the list contains a digit. */
+    numbering = /^\d+[.):-]?/u;
 
 /** Lower-cased because a phone capitalizes the first word and the checksum is over lower case. */
 export const phraseWords = (text: string) =>

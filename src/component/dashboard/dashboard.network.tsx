@@ -27,68 +27,63 @@ const fieldMap = [
 ] as const;
 
 export default function DashboardNetwork({ network, onChange, onClose }: { network: Network; onChange: () => void; onClose: () => void }) {
-    const [adding, setAdding] = useState(false);
-    const [removing, setRemoving] = useState<{ id: string; name: string } | undefined>(undefined);
-    const [error, setError] = useState('');
-    const [draft, setDraft] = useState({ Name: '', Rpc: '', ChainId: '', Symbol: '', Explorer: '', Api: '', ApiKey: '' });
+    const [adding, setAdding] = useState(false),
+        [removing, setRemoving] = useState<{ id: string; name: string } | undefined>(undefined),
+        [error, setError] = useState(''),
+        [draft, setDraft] = useState({ Api: '', ApiKey: '', ChainId: '', Explorer: '', Name: '', Rpc: '', Symbol: '' }),
+        [networks, setNetworks] = useState(getNetworks),
+        onSelect = async (id: string) => {
+            await setNetwork(id);
 
-    const [networks, setNetworks] = useState(getNetworks);
+            onChange();
+            onClose();
+        },
+        onRemove = async (id: string) => {
+            await removeNetwork(id);
 
-    const onSelect = async (id: string) => {
-        await setNetwork(id);
+            setNetworks(getNetworks());
 
-        onChange();
-        onClose();
-    };
+            onChange();
+        },
+        onAdd = async () => {
+            const chain = Number(draft.ChainId),
+                endpoints = draft.Rpc.split(/[\s,]+/u)
+                    .map((url) => url.trim())
+                    .filter((url) => url.length > 0);
 
-    const onRemove = async (id: string) => {
-        await removeNetwork(id);
+            if (draft.Name.trim().length === 0 || draft.Symbol.trim().length === 0) {
+                setError(T('Dashboard.Network.Invalid'));
 
-        setNetworks(getNetworks());
+                return;
+            }
 
-        onChange();
-    };
+            if (endpoints.length === 0 || endpoints.some((url) => !url.startsWith('http'))) {
+                setError(T('Dashboard.Network.InvalidRpc'));
 
-    const onAdd = async () => {
-        const chain = Number(draft.ChainId);
+                return;
+            }
 
-        const endpoints = draft.Rpc.split(/[\s,]+/u)
-            .map((url) => url.trim())
-            .filter((url) => url.length > 0);
+            if (!Number.isInteger(chain) || chain <= 0) {
+                setError(T('Dashboard.Network.InvalidChainId'));
 
-        if (draft.Name.trim().length === 0 || draft.Symbol.trim().length === 0) {
-            setError(T('Dashboard.Network.Invalid'));
+                return;
+            }
 
-            return;
-        }
+            await addNetwork({
+                name: draft.Name.trim(),
+                rpcUrl: endpoints[0],
+                symbol: draft.Symbol.trim().toUpperCase(),
+                ...(endpoints.length > 1 ? { rpcBackups: endpoints.slice(1) } : {}),
+                explorerUrl: draft.Explorer.trim(),
+                ...(draft.Api.trim().length > 0 ? { explorerApi: draft.Api.trim() } : {}),
+                ...(draft.ApiKey.trim().length > 0 ? { explorerKey: draft.ApiKey.trim() } : {}),
+                chainId: chain,
+                decimals: 18
+            });
 
-        if (endpoints.length === 0 || endpoints.some((url) => !url.startsWith('http'))) {
-            setError(T('Dashboard.Network.InvalidRpc'));
-
-            return;
-        }
-
-        if (!Number.isInteger(chain) || chain <= 0) {
-            setError(T('Dashboard.Network.InvalidChainId'));
-
-            return;
-        }
-
-        await addNetwork({
-            name: draft.Name.trim(),
-            symbol: draft.Symbol.trim().toUpperCase(),
-            rpcUrl: endpoints[0],
-            ...(endpoints.length > 1 ? { rpcBackups: endpoints.slice(1) } : {}),
-            explorerUrl: draft.Explorer.trim(),
-            ...(draft.Api.trim().length > 0 ? { explorerApi: draft.Api.trim() } : {}),
-            ...(draft.ApiKey.trim().length > 0 ? { explorerKey: draft.ApiKey.trim() } : {}),
-            chainId: chain,
-            decimals: 18
-        });
-
-        onChange();
-        onClose();
-    };
+            onChange();
+            onClose();
+        };
 
     return (
         <Modal scroll onClose={onClose} gap={2}>

@@ -1,27 +1,23 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 import { cn } from '../utility/cn';
-import { placement, splitPlacement, type Placement } from './place';
+import { placement, splitPlacement } from './place';
+import type { Placement } from './place';
 
-const gapMap = { 0.5: 'gap-0.5', 1: 'gap-1', 2: 'gap-2', 3: 'gap-3', 4: 'gap-4', 5: 'gap-5' } as const;
-
-const alignMap = { center: 'items-center', end: 'items-end', baseline: 'items-baseline' } as const;
-
-const justifyMap = { center: 'justify-center', between: 'justify-between' } as const;
-
-const pMap = { 2: 'p-2', 3: 'p-3', 4: 'p-4' } as const;
-const pxMap = { 1: 'px-1', 2: 'px-2', 3: 'px-3', 5: 'px-5' } as const;
-const pyMap = { 2: 'py-2', 4: 'py-4', 5: 'py-5', 6: 'py-6' } as const;
-const ptMap = { 5: 'pt-5' } as const;
-const pbMap = {
-    1: 'pb-1',
-    4: 'pb-4',
-    bar: 'pb-[calc(1rem+var(--inset-bottom)-var(--inset-bar))]'
-} as const;
-
-const fillMap = { both: 'size-full', height: 'h-full' } as const;
-
-const scrollMap = { y: 'overflow-y-auto', both: 'overflow-auto' } as const;
+const gapMap = { 0.5: 'gap-0.5', 1: 'gap-1', 2: 'gap-2', 3: 'gap-3', 4: 'gap-4', 5: 'gap-5' } as const,
+    alignMap = { baseline: 'items-baseline', center: 'items-center', end: 'items-end' } as const,
+    justifyMap = { between: 'justify-between', center: 'justify-center' } as const,
+    pMap = { 2: 'p-2', 3: 'p-3', 4: 'p-4' } as const,
+    pxMap = { 1: 'px-1', 2: 'px-2', 3: 'px-3', 5: 'px-5' } as const,
+    pyMap = { 2: 'py-2', 4: 'py-4', 5: 'py-5', 6: 'py-6' } as const,
+    ptMap = { 5: 'pt-5' } as const,
+    pbMap = {
+        1: 'pb-1',
+        4: 'pb-4',
+        bar: 'pb-[calc(1rem+var(--inset-bottom)-var(--inset-bar))]'
+    } as const,
+    fillMap = { both: 'size-full', height: 'h-full' } as const,
+    scrollMap = { both: 'overflow-auto', y: 'overflow-y-auto' } as const;
 
 export interface StackProps extends Placement {
     gap?: keyof typeof gapMap;

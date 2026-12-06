@@ -13,7 +13,7 @@ export const useCachedImage = (url: string, kind: ImageKind = 'unknown') => {
         setSource('');
 
         if (url.length === 0) {
-            return undefined;
+            return;
         }
 
         void imageCache.get(url, kind).then((value) => {
@@ -40,7 +40,7 @@ export const useSiteIcon = (url: string) => {
         setIcon('');
 
         if (url.length === 0) {
-            return undefined;
+            return;
         }
 
         void resolveSiteIcon(url).then((value) => {

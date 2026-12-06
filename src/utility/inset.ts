@@ -19,9 +19,8 @@ declare global {
  * iOS fills `env()` itself, and its bottom inset is only the home indicator, so the browser has no bar to stop short of.
  */
 export const initInsets = () => {
-    const { style } = document.documentElement;
-
-    const bridge = window.__nuraInset;
+    const { style } = document.documentElement,
+        bridge = window.__nuraInset;
 
     if (bridge === undefined) {
         if (getPlatform() === 'ios') {

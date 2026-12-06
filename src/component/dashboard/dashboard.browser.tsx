@@ -42,25 +42,24 @@ import type { BrowserFavorite, BrowserState, BrowserTab, BrowserView } from '../
 import Text from '../../ui/text';
 
 // Only where a page stays loaded while hidden: desktop's child webviews and Android's bridge that holds several tabs.
-const keepsPages = () => nativeHoldsTabs() || (getNativeBrowser() === undefined && ['windows', 'macos', 'linux'].includes(getPlatform()));
+const keepsPages = () => nativeHoldsTabs() || (getNativeBrowser() === undefined && ['windows', 'macos', 'linux'].includes(getPlatform())),
+    toUrl = (value: string) => {
+        const trimmed = value.trim();
 
-const toUrl = (value: string) => {
-    const trimmed = value.trim();
+        if (trimmed.length === 0) {
+            return '';
+        }
 
-    if (trimmed.length === 0) {
-        return '';
-    }
+        if (/^https?:\/\//iu.test(trimmed)) {
+            return trimmed;
+        }
 
-    if (/^https?:\/\//iu.test(trimmed)) {
-        return trimmed;
-    }
+        if (/^[^\s/]+\.[^\s]{2,}/u.test(trimmed)) {
+            return `https://${trimmed}`;
+        }
 
-    if (/^[^\s/]+\.[^\s]{2,}/u.test(trimmed)) {
-        return `https://${trimmed}`;
-    }
-
-    return `${config.searchUrl}${encodeURIComponent(trimmed)}`;
-};
+        return `${config.searchUrl}${encodeURIComponent(trimmed)}`;
+    };
 
 export default function DashboardBrowser({
     network,
@@ -84,35 +83,25 @@ export default function DashboardBrowser({
     onPage: (open: boolean) => void;
     onExit: () => void;
 }) {
-    const [settings, setSettings] = useState(false);
-    const [view, setView] = useState<BrowserView>('mobile');
-    const [favorites, setFavorites] = useState<BrowserFavorite[]>([]);
-    const [icons, setIcons] = useState({ bytes: 0, count: 0, blocked: 0 });
-    const [connections, setConnections] = useState(0);
-    // A list of one: the frames and the native bridges are addressed by tab.
-    const [tabs, setTabs] = useState<BrowserTab[]>([{ id: 1, entries: [], index: -1, draft: '', reload: 0, home: false }]);
-
-    const active = tabs[0].id;
-
-    const [seenSearch, setSeenSearch] = useState(searchPress);
-    const [focusing, setFocusing] = useState(0);
-
-    const addressRef = useRef<HTMLInputElement>(null);
-
-    const [live, setLive] = useState<Map<number, BrowserState>>(new Map());
-    const [notice, setNotice] = useState<Map<number, string>>(new Map());
-
-    const hasStatusBar = useHasStatusBar();
-
-    const tab = tabs.find((item) => item.id === active) ?? tabs[0];
-
-    const current = tab.index < 0 ? '' : tab.entries[tab.index];
-
-    const start = atBrowserStart(tab);
-
-    const state = live.get(tab.id);
-
-    const native = getNativeBrowser() !== undefined;
+    const [settings, setSettings] = useState(false),
+        [view, setView] = useState<BrowserView>('mobile'),
+        [favorites, setFavorites] = useState<BrowserFavorite[]>([]),
+        [icons, setIcons] = useState({ blocked: 0, bytes: 0, count: 0 }),
+        [connections, setConnections] = useState(0),
+        // A list of one: the frames and the native bridges are addressed by tab.
+        [tabs, setTabs] = useState<BrowserTab[]>([{ draft: '', entries: [], home: false, id: 1, index: -1, reload: 0 }]),
+        active = tabs[0].id,
+        [seenSearch, setSeenSearch] = useState(searchPress),
+        [focusing, setFocusing] = useState(0),
+        addressRef = useRef<HTMLInputElement>(null),
+        [live, setLive] = useState<Map<number, BrowserState>>(new Map()),
+        [notice, setNotice] = useState<Map<number, string>>(new Map()),
+        hasStatusBar = useHasStatusBar(),
+        tab = tabs.find((item) => item.id === active) ?? tabs[0],
+        current = tab.index < 0 ? '' : tab.entries[tab.index],
+        start = atBrowserStart(tab),
+        state = live.get(tab.id),
+        native = getNativeBrowser() !== undefined;
 
     if (searchPress !== seenSearch) {
         setSeenSearch(searchPress);
@@ -149,7 +138,7 @@ export default function DashboardBrowser({
 
     useEffect(() => {
         if (native || start || !inView) {
-            return undefined;
+            return;
         }
 
         return watchPresencePage(frameLabel(tab.id));
@@ -170,21 +159,16 @@ export default function DashboardBrowser({
         getNativeBrowser()?.setDappScript?.(script);
     }, [script]);
 
-    const tint = useTint();
-
-    // Light ink is wanted on a dark tint, which is the glass's dark theme.
-    const onTint = tint.length > 0 ? inkOn(tint) : undefined;
-
-    const barTheme = onTint === undefined ? undefined : { light: 'dark' as const, dark: 'light' as const }[onTint];
-
-    const insecure = current.startsWith('http://');
-
-    const canBack = tab.home || (native ? state?.canBack === true : tab.index >= 0);
-    const canForward = native ? state?.canForward === true : tab.index < tab.entries.length - 1;
-
-    const patch = (id: number, change: (item: BrowserTab) => BrowserTab) => {
-        setTabs((list) => list.map((item) => (item.id === id ? change(item) : item)));
-    };
+    const tint = useTint(),
+        // Light ink is wanted on a dark tint, which is the glass's dark theme.
+        onTint = tint.length > 0 ? inkOn(tint) : undefined,
+        barTheme = onTint === undefined ? undefined : { dark: 'light' as const, light: 'dark' as const }[onTint],
+        insecure = current.startsWith('http://'),
+        canBack = tab.home || (native ? state?.canBack === true : tab.index >= 0),
+        canForward = native ? state?.canForward === true : tab.index < tab.entries.length - 1,
+        patch = (id: number, change: (item: BrowserTab) => BrowserTab) => {
+            setTabs((list) => list.map((item) => (item.id === id ? change(item) : item)));
+        };
 
     useEffect(
         () =>
@@ -235,7 +219,7 @@ export default function DashboardBrowser({
         patch(active, (item) => {
             const next = [...item.entries.slice(0, item.index + 1), url];
 
-            return { ...item, entries: next, index: next.length - 1, draft: url, home: false };
+            return { ...item, draft: url, entries: next, home: false, index: next.length - 1 };
         });
 
         setNotice((map) => new Map(map).set(active, ''));
@@ -248,36 +232,35 @@ export default function DashboardBrowser({
     }, [ticket, request]);
 
     const onStep = (offset: number) => {
-        if (tab.home && offset < 0) {
-            patch(active, (item) => ({ ...item, home: false }));
+            if (tab.home && offset < 0) {
+                patch(active, (item) => ({ ...item, home: false }));
 
-            return;
-        }
-
-        const bridge = getNativeTab(frameLabel(active));
-
-        if (bridge !== undefined) {
-            if (offset < 0) {
-                bridge.back();
-            } else {
-                bridge.forward();
+                return;
             }
 
-            return;
-        }
+            const bridge = getNativeTab(frameLabel(active));
 
-        const next = tab.index + offset;
+            if (bridge !== undefined) {
+                if (offset < 0) {
+                    bridge.back();
+                } else {
+                    bridge.forward();
+                }
 
-        if (next < 0 || next >= tab.entries.length) {
-            return;
-        }
+                return;
+            }
 
-        patch(active, (item) => ({ ...item, index: next, draft: item.entries[next], home: false }));
-    };
+            const next = tab.index + offset;
 
-    const onHome = () => {
-        patch(active, (item) => ({ ...item, home: true }));
-    };
+            if (next < 0 || next >= tab.entries.length) {
+                return;
+            }
+
+            patch(active, (item) => ({ ...item, draft: item.entries[next], home: false, index: next }));
+        },
+        onHome = () => {
+            patch(active, (item) => ({ ...item, home: true }));
+        };
 
     // Back through the page's history, and out of the browser at its first page.
     useBack(() => {
@@ -295,52 +278,45 @@ export default function DashboardBrowser({
     });
 
     const onView = (chosen: BrowserView) => {
-        setView(chosen);
+            setView(chosen);
 
-        void setBrowserView(chosen);
-    };
+            void setBrowserView(chosen);
+        },
+        onClearCache = () => {
+            const run = async () => {
+                clearSiteIcons();
 
-    const onClearCache = () => {
-        const run = async () => {
-            clearSiteIcons();
+                await imageCache.clearKind('unknown');
 
-            await imageCache.clearKind('unknown');
+                setIcons(await imageCache.getCacheSize('unknown'));
+            };
 
-            setIcons(await imageCache.getCacheSize('unknown'));
-        };
+            void run();
+        },
+        onDisconnect = () => {
+            const run = async () => {
+                await disconnectAllDapps();
 
-        void run();
-    };
+                setConnections(0);
+            };
 
-    const onDisconnect = () => {
-        const run = async () => {
-            await disconnectAllDapps();
+            void run();
+        },
+        onFavorites = (next: BrowserFavorite[]) => {
+            setFavorites(next);
 
-            setConnections(0);
-        };
-
-        void run();
-    };
-
-    const onFavorites = (next: BrowserFavorite[]) => {
-        setFavorites(next);
-
-        void setBrowserFavorites(next);
-    };
-
-    const onFavoriteSave = (item: BrowserFavorite) => {
-        onFavorites(favorites.some((held) => held.id === item.id) ? favorites.map((held) => (held.id === item.id ? item : held)) : [...favorites, item]);
-    };
-
-    const onFavoriteRemove = (id: string) => {
-        onFavorites(favorites.filter((item) => item.id !== id));
-    };
-
-    // A favourite allowed to notify stays loaded out of sight, so its notifications arrive without opening it. Not while the
-    // tab in front shows it: two copies of one site would share its session, and the gap between notifications drops one.
-    const frontOrigin = start ? '' : originOf(current);
-
-    const watched = keepsPages() ? favorites.filter((item) => item.notifications === true && originOf(item.url) !== frontOrigin) : [];
+            void setBrowserFavorites(next);
+        },
+        onFavoriteSave = (item: BrowserFavorite) => {
+            onFavorites(favorites.some((held) => held.id === item.id) ? favorites.map((held) => (held.id === item.id ? item : held)) : [...favorites, item]);
+        },
+        onFavoriteRemove = (id: string) => {
+            onFavorites(favorites.filter((item) => item.id !== id));
+        },
+        // A favourite allowed to notify stays loaded out of sight, so its notifications arrive without opening it. Not while the
+        // tab in front shows it: two copies of one site would share its session, and the gap between notifications drops one.
+        frontOrigin = start ? '' : originOf(current),
+        watched = keepsPages() ? favorites.filter((item) => item.notifications === true && originOf(item.url) !== frontOrigin) : [];
 
     return (
         <GlassStage tint={tint.length > 0 ? tint : undefined}>
@@ -378,7 +354,7 @@ export default function DashboardBrowser({
                                 size='sm'
                                 title={T('Dashboard.Browser.Reload')}
                                 onClick={() => {
-                                    patch(active, (item) => ({ ...item, reload: item.reload + 1, home: false }));
+                                    patch(active, (item) => ({ ...item, home: false, reload: item.reload + 1 }));
                                 }}
                                 icon={<RotateCw className={state?.loading === true ? 'animate-spin' : undefined} />}
                             />
@@ -397,9 +373,8 @@ export default function DashboardBrowser({
 
             <WebCard>
                 {tabs.map((item) => {
-                    const front = item.id === active;
-
-                    const shown = front && !atBrowserStart(item);
+                    const front = item.id === active,
+                        shown = front && !atBrowserStart(item);
 
                     return (
                         <WebFrame

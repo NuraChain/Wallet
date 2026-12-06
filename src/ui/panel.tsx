@@ -1,11 +1,12 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 import { cn } from '../utility/cn';
-import { placement, splitPlacement, type Placement } from './place';
+import { placement, splitPlacement } from './place';
+import type { Placement } from './place';
 
 export const surfacePanel = 'border border-line bg-base-2';
 
-const flowMap = { row: 'flex', column: 'flex flex-col' } as const;
+const flowMap = { column: 'flex flex-col', row: 'flex' } as const;
 
 export default function Panel(
     props: {

@@ -4,13 +4,12 @@ import type { Vault } from '../type/wallet';
 
 let current: Vault | undefined;
 
-const listeners = new Set<() => void>();
-
-const announce = () => {
-    for (const listener of listeners) {
-        listener();
-    }
-};
+const listeners = new Set<() => void>(),
+    announce = () => {
+        for (const listener of listeners) {
+            listener();
+        }
+    };
 
 export const getVault = () => current;
 

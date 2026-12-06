@@ -11,10 +11,8 @@ import type { BiometricFailure, BiometricKind } from '../type/platform';
  * recovery phrase and deleting the wallet still ask for the password typed.
  */
 
-const failures = new Set<string>(['cancel', 'gone', 'unavailable', 'failed']);
-
-const failureOf = (cause: unknown): BiometricFailure =>
-    cause instanceof Error && failures.has(cause.message) ? (cause.message as BiometricFailure) : 'failed';
+const failures = new Set<string>(['cancel', 'gone', 'unavailable', 'failed']),
+    failureOf = (cause: unknown): BiometricFailure => (cause instanceof Error && failures.has(cause.message) ? (cause.message as BiometricFailure) : 'failed');
 
 /** Undefined where biometric unlock cannot be offered. */
 export const biometricKind = async (): Promise<BiometricKind | undefined> => platform.biometric.kind().catch(() => undefined);
@@ -37,8 +35,8 @@ export const enableBiometric = async (password: string, prompt: string): Promise
         await setValue('Wallet.Biometric', await platform.biometric.seal(password, prompt));
 
         return 'ok';
-    } catch (cause) {
-        return failureOf(cause);
+    } catch (error) {
+        return failureOf(error);
     }
 };
 
@@ -60,8 +58,8 @@ export const unlockWithBiometric = async (prompt: string): Promise<BiometricUnlo
 
     try {
         password = await platform.biometric.open(sealed, prompt);
-    } catch (cause) {
-        const failure = failureOf(cause);
+    } catch (error) {
+        const failure = failureOf(error);
 
         if (failure === 'gone' || failure === 'unavailable') {
             await disableBiometric();

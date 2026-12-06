@@ -6,13 +6,12 @@ const promptListeners = new Set<() => void>();
 
 let prompts: DappPrompt[] = [];
 
-const waiting = new Map<string, (answer: DappAnswer) => void>();
-
-const announcePrompts = () => {
-    for (const listener of promptListeners) {
-        listener();
-    }
-};
+const waiting = new Map<string, (answer: DappAnswer) => void>(),
+    announcePrompts = () => {
+        for (const listener of promptListeners) {
+            listener();
+        }
+    };
 
 export const subscribePrompts = (listener: () => void) => {
     promptListeners.add(listener);
@@ -57,7 +56,7 @@ export const resolveDappPrompt = (id: string, approved: boolean, gas?: DappGas) 
 };
 
 export const rejectDappPrompts = () => {
-    for (const id of [...waiting.keys()]) {
+    for (const id of waiting.keys()) {
         settle(id, { approved: false });
     }
 };

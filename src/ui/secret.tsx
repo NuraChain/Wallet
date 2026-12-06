@@ -1,4 +1,5 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef } from 'react';
+import type { ReactNode } from 'react';
 
 import Text from './text';
 
@@ -29,11 +30,10 @@ export function SecretWords({ revealed, children }: { revealed: boolean; childre
  * The keyboard is asked not to correct or learn the words.
  */
 export function PhraseInput({ words, onEnter }: { words: string[]; onEnter: (index: number, text: string) => void }) {
-    const boxes = useRef<(HTMLInputElement | null)[]>([]);
-
-    const focus = (index: number) => {
-        boxes.current[index]?.focus();
-    };
+    const boxes = useRef<(HTMLInputElement | null)[]>([]),
+        focus = (index: number) => {
+            boxes.current[index]?.focus();
+        };
 
     return (
         <div dir='ltr' className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
