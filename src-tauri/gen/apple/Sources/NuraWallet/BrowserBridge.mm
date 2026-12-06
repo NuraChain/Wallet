@@ -262,6 +262,8 @@ static UIStatusBarStyle NuraBarStyle = UIStatusBarStyleDefault;
     // bar inset). Left automatic, UIKit insets the page by the same inset again, and a site that does
     // not cover the safe area itself gets an empty strip under its content.
     view.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+    view.scrollView.showsVerticalScrollIndicator = NO;
+    view.scrollView.showsHorizontalScrollIndicator = NO;
 
     [self applyAgent:view];
 

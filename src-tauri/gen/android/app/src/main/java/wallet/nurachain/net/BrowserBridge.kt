@@ -375,6 +375,10 @@ class BrowserBridge(
         }
         view.clipToOutline = true
 
+        // The wallet shows no scrollbars on a phone, so neither does a site inside it.
+        view.isVerticalScrollBarEnabled = false
+        view.isHorizontalScrollBarEnabled = false
+
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
 
         view.addJavascriptInterface(Provider(id, view), "__nuraEthereum")

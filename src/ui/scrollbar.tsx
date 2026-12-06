@@ -2,12 +2,25 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 
 import { cn } from '../utility/cn';
 import { layer } from './container';
+import { useIsPhone } from '../hook/platform';
 
 const minSize = 32;
 
 const edgeMap = { flush: '-inset-e-0.5', flushTop: '-inset-e-0.5 top-2', inset: 'inset-e-2 top-2' } as const;
 
-export default function ScrollBar({ viewportRef, edge }: { viewportRef: RefObject<HTMLElement | null>; edge?: keyof typeof edgeMap }) {
+interface ScrollBarProps {
+    viewportRef: RefObject<HTMLElement | null>;
+    edge?: keyof typeof edgeMap;
+}
+
+/** Drawn on desktop and in the extension only: a phone scrolls by touch and shows no bar, as its own apps do. */
+export default function ScrollBar(props: ScrollBarProps) {
+    const isPhone = useIsPhone();
+
+    return isPhone ? undefined : <ScrollThumb {...props} />;
+}
+
+function ScrollThumb({ viewportRef, edge }: ScrollBarProps) {
     const barRef = useRef<HTMLDivElement>(null);
     const dragRef = useRef<{ origin: number; top: number } | undefined>(undefined);
 

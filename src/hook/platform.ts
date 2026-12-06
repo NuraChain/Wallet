@@ -8,6 +8,17 @@ export const useIsWindows = (): boolean => {
     return isWindows;
 };
 
+/** Android and iOS, where scrolling is by touch alone. */
+export const useIsPhone = (): boolean => {
+    const [isPhone] = useState(() => {
+        const host = getPlatform();
+
+        return host === 'android' || host === 'ios';
+    });
+
+    return isPhone;
+};
+
 /** On a phone the strip under the status bar and the browser header wear the site's colour; a desktop never does. */
 export const useHasStatusBar = (): boolean => {
     const [hasStatusBar] = useState(() => {
