@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 
 import { cn } from '../utility/cn';
 import { inkOn } from '../utility/color';
@@ -20,7 +20,6 @@ const lookMap = {
 
 export default function ProgressBar({ value, look, tone = 'accent' }: { value?: number; look?: keyof typeof lookMap; tone?: keyof typeof toneMap }) {
     const determinate = value !== undefined;
-    const reduced = useReducedMotion() === true;
 
     return (
         <div role='progressbar' className={cn('relative h-0.5 overflow-hidden', look !== undefined && lookMap[look])}>
@@ -28,7 +27,7 @@ export default function ProgressBar({ value, look, tone = 'accent' }: { value?: 
                 <div className={cn('absolute inset-y-0 inset-s-0 min-w-1.5', toneMap[tone])} style={{ width: `${value}%` }} />
             ) : (
                 <motion.span
-                    initial={{ transform: reduced ? 'scaleX(1)' : 'scaleX(0)' }}
+                    initial={{ transform: 'scaleX(0)' }}
                     animate={{ transform: 'scaleX(1)' }}
                     transition={transition.wait}
                     className={cn('absolute inset-0 origin-left rounded-full rtl:origin-right', toneMap[tone])}

@@ -339,24 +339,11 @@ input[type='password']::-webkit-strong-password-auto-fill-button {
         var(--press-tint, var(--duration-fast)), var(--press-tint, var(--duration-fast)), var(--press-tint, var(--duration-fast)), var(--duration-press);
     transition-timing-function: ease, ease, ease, var(--ease-press);
 
-    @media (prefers-reduced-motion: no-preference) {
-        &:active:not(:disabled, [data-still]) {
-            scale: var(--press-scale, 0.97);
-        }
+    &:active:not(:disabled, [data-still]) {
+        scale: var(--press-scale, 0.97);
     }
 }
 
 @utility press-row {
     --press-scale: 0.985;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-    }
 }

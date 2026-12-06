@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { Globe, Maximize2, Minimize2, Wallet } from 'lucide-react';
 
 import { cn } from '../utility/cn';
@@ -72,8 +72,6 @@ export function SpeedDial({
     onDismiss: () => void;
     onClosed: () => void;
 }) {
-    const reduced = useReducedMotion() === true;
-
     useDismiss(open, onDismiss);
 
     const centre = at ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 };
@@ -95,7 +93,7 @@ export function SpeedDial({
                     return (
                         <motion.div
                             key={action.key}
-                            custom={{ index, count: actions.length, target, pull: reduced ? 1 : 0.4, shrink: reduced ? 1 : 0.5 } satisfies Stagger}
+                            custom={{ index, count: actions.length, target, pull: 0.4, shrink: 0.5 } satisfies Stagger}
                             variants={buttonMotion}
                             initial='closed'
                             animate={open ? 'open' : 'closed'}

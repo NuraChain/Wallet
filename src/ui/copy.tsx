@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Check, Copy } from 'lucide-react';
 
 import Live from './live';
@@ -35,8 +35,7 @@ export default function CopyButton({
 
     const done = clipboard.state === 'done';
 
-    const reduced = useReducedMotion() === true;
-    const away = { opacity: 0, filter: blur.icon, transform: `scale(${reduced ? 1 : scale.icon})` };
+    const away = { opacity: 0, filter: blur.icon, transform: `scale(${scale.icon})` };
     const shown = { opacity: 1, filter: 'blur(0px)', transform: 'scale(1)', transition: transition.swap };
 
     const announced = () => {

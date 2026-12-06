@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 
 import Button from './button';
 
@@ -26,18 +26,15 @@ export function NavBar({
     selected: number;
     children: ReactNode;
 }) {
-    // Under reduced motion it only fades.
-    const reduced = useReducedMotion() === true;
-
     // One pill behind every tab, slid to the one in view; the tabs share the width equally, so its place is the index alone.
     const slide = { '--nav-count': count, '--nav-index': Math.max(selected, 0) } as CSSProperties;
 
     return (
         <motion.div
             ref={ref}
-            initial={reduced ? { opacity: 0 } : { transform: 'translateY(100%)', opacity: 0 }}
-            animate={reduced ? { opacity: 1 } : { transform: 'translateY(0%)', opacity: 1, transitionEnd: { transform: 'none' } }}
-            exit={reduced ? { opacity: 0 } : { transform: ['translateY(0%)', 'translateY(100%)'], opacity: 0 }}
+            initial={{ transform: 'translateY(100%)', opacity: 0 }}
+            animate={{ transform: 'translateY(0%)', opacity: 1, transitionEnd: { transform: 'none' } }}
+            exit={{ transform: ['translateY(0%)', 'translateY(100%)'], opacity: 0 }}
             transition={transition.sheet}
             className='flex shrink-0 items-center justify-center gap-3 px-4 pt-2 pb-[calc(0.75rem+var(--inset-bottom))]'
         >

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 
 import Text from './text';
@@ -16,7 +16,7 @@ import { transition } from './motion';
 export function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
     const { panelRef } = useDialog(onClose);
 
-    const offscreen = useReducedMotion() === true ? 'translateY(0%)' : 'translateY(-100%)';
+    const offscreen = 'translateY(-100%)';
 
     return (
         <>

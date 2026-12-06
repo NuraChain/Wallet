@@ -14,8 +14,13 @@ folder above, so do not add one.
   for it. Do not add props or ids whose only purpose was to feed one (`titleId`, `labelledBy`,
   `closeLabel`, `describedBy`). `role` and `inert` are allowed. The `svg aria-hidden` that
   lucide renders comes from the library and is fine.
+- **No reduced-motion handling.** The app does not follow the system's `prefers-reduced-motion`
+  setting: every animation always runs in full. Do not add `@media (prefers-reduced-motion …)`,
+  Tailwind's `motion-safe:` / `motion-reduce:`, motion's `useReducedMotion` or `MotionConfig
+  reducedMotion`, or a `matchMedia` check for it, even where a skill, a doc or an accessibility
+  checklist asks for it.
 
-No test catches that one. The rules a test does catch are under
+No test catches these two. The rules a test does catch are under
 [Rules the build enforces](#rules-the-build-enforces).
 
 ## What this is

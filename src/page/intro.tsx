@@ -1,4 +1,4 @@
-import { AnimatePresence, useReducedMotion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { Download, Globe, Moon, CirclePlus, Sun, ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react';
 import { useCallback, useState, type ReactNode } from 'react';
 
@@ -44,8 +44,6 @@ const entryMap: { key: string; icon: LucideIcon; label: string; variant: 'primar
 ];
 
 export default function IntroPage() {
-    const reducedMotion = useReducedMotion();
-
     const [subPage, setSubPage] = useState<ReactNode>();
     const [theme, setThemeState] = useState(getTheme());
 
@@ -94,7 +92,7 @@ export default function IntroPage() {
                         />
                     </IntroBar>
 
-                    <IntroSlides key={getLanguage().code} dir={getDirection()} autoplay={reducedMotion ? undefined : 8000}>
+                    <IntroSlides key={getLanguage().code} dir={getDirection()} autoplay={8000}>
                         {slideMap.map((slide) => (
                             <IntroSlide key={slide.header}>
                                 <slide.art />

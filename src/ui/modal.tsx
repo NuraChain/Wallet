@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 
 import Text from './text';
@@ -39,7 +39,7 @@ export function Modal({
 }) {
     const { panelRef } = useDialog(onClose);
 
-    const shrunk = useReducedMotion() === true ? 'scale(1)' : `scale(${scale.dialog})`;
+    const shrunk = `scale(${scale.dialog})`;
 
     const panel = (
         <motion.div
