@@ -11,20 +11,10 @@
             "Maximize": "最大化",
             "Close": "关闭"
         },
-        "Failure": {
-            "Title": "Nura 钱包无法启动",
-            "Message": "您的钱包仍在此设备上。重新加载通常可以解决此问题。",
-            "Reload": "重新加载",
-            "Home": "重新开始"
-        },
         "Close": "关闭",
         "Field": {
             "ShowPassword": "显示密码",
             "HidePassword": "隐藏密码"
-        },
-        "Missing": {
-            "Title": "此页面不存在",
-            "Message": "没有任何内容丢失。您的钱包仍在此设备上。"
         },
         "Cancel": "取消",
         "Remove": "移除",

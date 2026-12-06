@@ -1,8 +1,6 @@
 import { RouterProvider } from 'react-router';
 import { createRoot } from 'react-dom/client';
 
-import ErrorBoundary from '../src/layout/boundary';
-
 import { initTheme } from '../src/utility/theme';
 import { initNetwork } from '../src/core/network';
 import { restoreSession, touchSession } from '../src/core/session';
@@ -51,9 +49,5 @@ if (rootElement) {
     // Not hoisted: the router's first loader must run after restoreSession(), or it asks for the password again.
     const { router } = await import('../src/router');
 
-    createRoot(rootElement).render(
-        <ErrorBoundary>
-            <RouterProvider router={router} />
-        </ErrorBoundary>
-    );
+    createRoot(rootElement).render(<RouterProvider router={router} />);
 }

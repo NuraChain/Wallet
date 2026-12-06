@@ -11,20 +11,10 @@
             "Maximize": "Maximizar",
             "Close": "Fechar"
         },
-        "Failure": {
-            "Title": "Não foi possível iniciar a Nura Wallet",
-            "Message": "Sua carteira continua neste dispositivo. Recarregar costuma resolver.",
-            "Reload": "Recarregar",
-            "Home": "Começar de novo"
-        },
         "Close": "Fechar",
         "Field": {
             "ShowPassword": "Mostrar senha",
             "HidePassword": "Ocultar senha"
-        },
-        "Missing": {
-            "Title": "Esta tela não existe",
-            "Message": "Nada foi perdido. Sua carteira continua neste dispositivo."
         },
         "Cancel": "Cancelar",
         "Remove": "Remover",

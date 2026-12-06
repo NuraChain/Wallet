@@ -11,20 +11,10 @@
             "Maximize": "Agrandir",
             "Close": "Fermer"
         },
-        "Failure": {
-            "Title": "Nura Wallet n'a pas pu démarrer",
-            "Message": "Votre portefeuille est toujours sur cet appareil. Recharger suffit généralement.",
-            "Reload": "Recharger",
-            "Home": "Recommencer"
-        },
         "Close": "Fermer",
         "Field": {
             "ShowPassword": "Afficher le mot de passe",
             "HidePassword": "Masquer le mot de passe"
-        },
-        "Missing": {
-            "Title": "Cet écran n'existe pas",
-            "Message": "Rien n'a été perdu. Votre portefeuille est toujours sur cet appareil."
         },
         "Cancel": "Annuler",
         "Remove": "Supprimer",

@@ -11,20 +11,10 @@
             "Maximize": "Maximize",
             "Close": "Close"
         },
-        "Failure": {
-            "Title": "Nura Wallet could not start",
-            "Message": "Your wallet is still on this device. Reloading usually clears this.",
-            "Reload": "Reload",
-            "Home": "Start over"
-        },
         "Close": "Close",
         "Field": {
             "ShowPassword": "Show password",
             "HidePassword": "Hide password"
-        },
-        "Missing": {
-            "Title": "This screen does not exist",
-            "Message": "Nothing was lost. Your wallet is still on this device."
         },
         "Cancel": "Cancel",
         "Remove": "Remove",

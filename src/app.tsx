@@ -1,8 +1,6 @@
 import { RouterProvider } from 'react-router';
 import { createRoot } from 'react-dom/client';
 
-import ErrorBoundary from './layout/boundary';
-
 import { router } from './router';
 import { initTheme } from './utility/theme';
 import { initInsets } from './utility/inset';
@@ -63,11 +61,5 @@ if (rootElement) {
 
     platform.backButton(runBack);
 
-    const application = (
-        <ErrorBoundary>
-            <RouterProvider router={router} />
-        </ErrorBoundary>
-    );
-
-    createRoot(rootElement).render(application);
+    createRoot(rootElement).render(<RouterProvider router={router} />);
 }

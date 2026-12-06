@@ -11,20 +11,10 @@
             "Maximize": "Büyüt",
             "Close": "Kapat"
         },
-        "Failure": {
-            "Title": "Nura Wallet başlatılamadı",
-            "Message": "Cüzdanınız hâlâ bu cihazda. Yeniden yüklemek genellikle sorunu çözer.",
-            "Reload": "Yeniden yükle",
-            "Home": "Baştan başla"
-        },
         "Close": "Kapat",
         "Field": {
             "ShowPassword": "Parolayı göster",
             "HidePassword": "Parolayı gizle"
-        },
-        "Missing": {
-            "Title": "Bu ekran mevcut değil",
-            "Message": "Hiçbir şey kaybolmadı. Cüzdanınız hâlâ bu cihazda."
         },
         "Cancel": "Vazgeç",
         "Remove": "Kaldır",

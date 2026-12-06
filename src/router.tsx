@@ -1,7 +1,6 @@
 import { createMemoryRouter, redirect } from 'react-router';
 
 import RootLayout, { RouteFallback } from './layout/root';
-import RouteError, { NotFound } from './layout/route.error';
 
 import IntroPage from './page/intro';
 import UnlockPage from './page/unlock';
@@ -28,7 +27,6 @@ export const router = createMemoryRouter([
     {
         path: '/',
         Component: RootLayout,
-        ErrorBoundary: RouteError,
         HydrateFallback: RouteFallback,
         children: [
             {
@@ -48,10 +46,6 @@ export const router = createMemoryRouter([
                 path: 'dashboard',
                 loader: dashboardLoader,
                 Component: DashboardPage
-            },
-            {
-                path: '*',
-                Component: NotFound
             }
         ]
     }

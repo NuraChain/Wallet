@@ -11,20 +11,10 @@
             "Maximize": "Maximizar",
             "Close": "Cerrar"
         },
-        "Failure": {
-            "Title": "Nura Wallet no pudo iniciarse",
-            "Message": "Tu billetera sigue en este dispositivo. Recargar suele solucionarlo.",
-            "Reload": "Recargar",
-            "Home": "Empezar de nuevo"
-        },
         "Close": "Cerrar",
         "Field": {
             "ShowPassword": "Mostrar contraseña",
             "HidePassword": "Ocultar contraseña"
-        },
-        "Missing": {
-            "Title": "Esta pantalla no existe",
-            "Message": "No se perdió nada. Tu billetera sigue en este dispositivo."
         },
         "Cancel": "Cancelar",
         "Remove": "Eliminar",
