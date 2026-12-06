@@ -47,7 +47,7 @@ import { usePrices } from '../hook/price';
 import { useOnline } from '../hook/connection';
 import { useHistory } from '../hook/history';
 import { useBalance, useTokens } from '../hook/balance';
-import { useHasBrowser } from '../hook/platform';
+import { useHasBrowser, useHasSwap } from '../hook/platform';
 import { useBack } from '../hook/back';
 import { forgetSiteThemes, getSiteDevices, setSiteTheme } from '../core/browser';
 import { setPresenceScreen } from '../core/presence';
@@ -69,7 +69,7 @@ import { Block } from '../ui/wrap';
 // Settings is reached from the wallet page, not from the bar, so it sits beside the wallet: the track slides one page
 // to it rather than across the browser and swap, which painted every frame of the way and made it lag.
 const navMap: { key: string }[] = [{ key: 'Settings' }, { key: 'Wallet' }, { key: 'Browser' }, { key: 'Swap' }],
-    // The same in tabMap, since the browser it may leave out comes after the wallet.
+    // The same in tabMap, since the browser and swap it may leave out come after the wallet.
     walletIndex = navMap.findIndex((item) => item.key === 'Wallet'),
     navIcons: Record<string, LucideIcon | undefined> = { Browser: Globe, Swap: ArrowLeftRight, Wallet },
     refreshLimit = 15_000;
@@ -95,8 +95,9 @@ function DashboardView({ vault }: { vault: Vault }) {
         address = useMemo(() => vaultAddress(vault, account), [vault, account]),
         derivable = vaultDerivable(vault),
         hasBrowser = useHasBrowser(),
-        // No in-app browser on iOS or in the extension popup; index into this, not navMap.
-        tabMap = useMemo(() => (hasBrowser ? navMap : navMap.filter((item) => item.key !== 'Browser')), [hasBrowser]),
+        hasSwap = useHasSwap(),
+        // No in-app browser in the extension popup and no swap on iOS; index into this, not navMap.
+        tabMap = useMemo(() => navMap.filter((item) => (item.key !== 'Browser' || hasBrowser) && (item.key !== 'Swap' || hasSwap)), [hasBrowser, hasSwap]),
         [instant, setInstant] = useState(false),
         goKey = useCallback(
             (key: string) => {

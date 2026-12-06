@@ -17,6 +17,7 @@ import ListCard from '../../ui/list';
 import StatusBlock from '../../ui/state';
 
 import { T } from '../../utility/language';
+import { useHasRedeem } from '../../hook/platform';
 import { getNativeCoinId, getNativeLogo, getTokenCoinId, getTokenLogo } from '../../core/price';
 import { formatUsd, shortAddress, trimAmount } from '../../utility/format';
 import { Horizontal, Vertical } from '../../ui/stack';
@@ -83,6 +84,7 @@ export default function DashboardWallet({
     onOverview: () => void;
 }) {
     const [tab, setTab] = useState<TabKey>('token'),
+        hasRedeem = useHasRedeem(),
         totalKnown = native.at > 0 && totalAt > 0,
         headline = () => {
             if (totalLoading || native.loading) {
@@ -117,7 +119,7 @@ export default function DashboardWallet({
             { icon: ArrowUpRight, key: 'Dashboard.Send.Title', onClick: onSend, primary: true },
             { icon: ArrowDownLeft, key: 'Dashboard.Receive.Title', onClick: onReceive, primary: false },
             { icon: Gift, key: 'Dashboard.Redeem.Title', onClick: onRedeem, primary: false }
-        ],
+        ].filter((item) => item.key !== 'Dashboard.Redeem.Title' || hasRedeem),
         rowPrice = (coinId: string) => {
             const price = prices[coinId];
 

@@ -1,5 +1,6 @@
 import config from '../config';
 import { inkOn } from '../utility/color';
+import { getPlatform } from '../utility/platform';
 import { getValue, removeValue, setValue } from '../utility/storage';
 
 import type { BrowserFavorite, BrowserState, BrowserTab, BrowserView, NativeTab, SiteDevice } from '../type/browser';
@@ -16,7 +17,8 @@ export const watchLabel = (id: string) => `${watchPrefix}${id.replaceAll(/[^\w-]
 /** A page nobody can see: it may notify and read, and is refused anything the user would have to answer. */
 export const isWatchLabel = (label: string) => label.startsWith(watchPrefix);
 
-const defaultFavorites: BrowserFavorite[] = config.favorites;
+/** App Review took the preset sites, a swap among them, for the app offering an exchange (guideline 3.1.5(iii)), so an iPhone starts with none. */
+const defaultFavorites = (): BrowserFavorite[] => (getPlatform() === 'ios' ? [] : config.favorites);
 
 export const getSiteHost = (url: string) => {
     try {
@@ -41,7 +43,7 @@ export const getBrowserFavorites = async (): Promise<BrowserFavorite[]> => {
     const stored = await getValue('Browser.Favorites');
 
     if (stored === undefined) {
-        return defaultFavorites;
+        return defaultFavorites();
     }
 
     try {
