@@ -69,9 +69,13 @@ import { NavAction, NavBar, NavTab } from '../ui/navbar';
 import { Horizontal, Vertical } from '../ui/stack';
 import { Block } from '../ui/wrap';
 
-const navMap: { key: string }[] = [{ key: 'Wallet' }, { key: 'Browser' }, { key: 'Swap' }, { key: 'Settings' }];
+// Settings is reached from the wallet page, not from the bar, so it sits beside the wallet: the track slides one page
+// to it rather than across the browser and swap, which painted every frame of the way and made it lag.
+const navMap: { key: string }[] = [{ key: 'Settings' }, { key: 'Wallet' }, { key: 'Browser' }, { key: 'Swap' }];
 
-// Settings is reached from the wallet page, not from the bar.
+// The same in tabMap, since the browser it may leave out comes after the wallet.
+const walletIndex = navMap.findIndex((item) => item.key === 'Wallet');
+
 const navIcons: Record<string, LucideIcon | undefined> = { Wallet, Browser: Globe, Swap: ArrowLeftRight };
 
 const refreshLimit = 15_000;
@@ -79,7 +83,7 @@ const refreshLimit = 15_000;
 function DashboardView({ vault }: { vault: Vault }) {
     const navigate = useNavigate();
 
-    const [active, setActive] = useState(0);
+    const [active, setActive] = useState(walletIndex);
     const [account, setAccount] = useState(0);
     const [modal, setModal] = useState<DashboardModal>('none');
     const [fullToggle, setFullToggle] = useState(0);
