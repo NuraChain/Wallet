@@ -10,11 +10,6 @@ export interface BrowserState {
 
 export type BrowserView = 'mobile' | 'desktop';
 
-export interface BrowserVisit {
-    url: string;
-    time: number;
-}
-
 export interface BrowserTab {
     id: number;
     entries: string[];

@@ -128,7 +128,7 @@ const discover = async (origin: string) => {
     return firstUsable(await declared(origin));
 };
 
-/** Resolved once per origin and remembered: the lookup can cost a page fetch, and every favourite, tab and history row asks. */
+/** Resolved once per origin and remembered: the lookup can cost a page fetch, and every favourite and tab asks. */
 export const resolveSiteIcon = async (url: string): Promise<string> => {
     const origin = originOf(url);
 

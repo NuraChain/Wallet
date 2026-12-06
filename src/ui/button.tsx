@@ -80,7 +80,6 @@ const sizeMap = {
     emoji: 'h-11 w-full rounded-control text-medium',
     entry: 'h-12 rounded-control p-2',
     picker: 'h-11 w-fit justify-start rounded-control p-2',
-    siteRow: 'h-12 gap-3 rounded-surface px-3 text-start',
     siteCard: 'h-16 justify-start gap-3 rounded-surface px-3 text-start',
     siteAdd: 'h-16 items-center justify-center gap-2 rounded-surface border-dashed px-3 text-txt-muted hover:text-txt-normal'
 } as const;

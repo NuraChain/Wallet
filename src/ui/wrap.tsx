@@ -31,8 +31,7 @@ export function Rail() {
 const gridMap = {
     emoji: 'grid grid-cols-5 gap-1',
     favorites: 'grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4',
-    tiles: 'grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-6',
-    recent: 'grid grid-cols-2 gap-2 lg:grid-cols-4'
+    tiles: 'grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-6'
 } as const;
 
 export function Grid({ look, children }: { look: keyof typeof gridMap; children: ReactNode }) {

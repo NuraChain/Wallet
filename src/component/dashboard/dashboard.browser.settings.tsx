@@ -29,26 +29,22 @@ const readableSize = (bytes: number) => {
 
 export default function DashboardBrowserSettings({
     view,
-    visits,
     icons,
     blocked,
     iconBytes,
     connections,
     onView,
-    onClear,
     onClearCache,
     onDisconnect,
     page,
     onClose
 }: {
     view: BrowserView;
-    visits: number;
     icons: number;
     blocked: number;
     iconBytes: number;
     connections: number;
     onView: (view: BrowserView) => void;
-    onClear: () => void;
     onClearCache: () => void;
     onDisconnect: () => void;
     /** The page's own steps, which the bar has no room for. */
@@ -107,18 +103,6 @@ export default function DashboardBrowserSettings({
                     <Trash size={16} className='shrink-0' />
 
                     {T('Dashboard.Browser.ConnectedClear')}
-                </Button>
-            </Horizontal>
-
-            <SectionHeader title={T('Dashboard.Browser.History')} />
-
-            <Text variant='body' text={T('Dashboard.Browser.HistoryCount', String(visits))} />
-
-            <Horizontal gap={2} even>
-                <Button dim variant='danger' size='action' disabled={visits === 0} onClick={onClear}>
-                    <Trash size={16} className='shrink-0' />
-
-                    {T('Dashboard.Browser.Clear')}
                 </Button>
             </Horizontal>
 

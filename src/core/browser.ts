@@ -2,9 +2,7 @@ import config from '../config';
 import { inkOn } from '../utility/color';
 import { getValue, removeValue, setValue } from '../utility/storage';
 
-import { imageCache } from './image';
-import { clearSiteIcons } from './site.icon';
-import type { BrowserFavorite, BrowserState, BrowserTab, BrowserView, BrowserVisit, NativeTab, SiteDevice } from '../type/browser';
+import type { BrowserFavorite, BrowserState, BrowserTab, BrowserView, NativeTab, SiteDevice } from '../type/browser';
 
 export const atBrowserStart = (tab: BrowserTab) => tab.home || tab.index < 0;
 
@@ -19,8 +17,6 @@ export const watchLabel = (id: string) => `${watchPrefix}${id.replaceAll(/[^\w-]
 export const isWatchLabel = (label: string) => label.startsWith(watchPrefix);
 
 const defaultFavorites: BrowserFavorite[] = config.favorites;
-
-const historyLimit = 40;
 
 export const getSiteHost = (url: string) => {
     try {
@@ -38,44 +34,8 @@ export const getBrowserView = async (): Promise<BrowserView> => {
 
 export const setBrowserView = async (view: BrowserView) => setValue('Browser.View', view);
 
-export const getBrowserHistory = async (): Promise<BrowserVisit[]> => {
-    const stored = await getValue('Browser.History');
-
-    if (stored === undefined) {
-        return [];
-    }
-
-    try {
-        // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const parsed = JSON.parse(stored) as BrowserVisit[];
-
-        if (!Array.isArray(parsed)) {
-            return [];
-        }
-
-        return parsed.filter((item) => typeof item?.url === 'string' && item.url.length > 0 && typeof item.time === 'number');
-    } catch {
-        return [];
-    }
-};
-
-export const addBrowserVisit = async (url: string): Promise<BrowserVisit[]> => {
-    const current = await getBrowserHistory();
-
-    const next = [{ url, time: Date.now() }, ...current.filter((item) => item.url !== url)].slice(0, historyLimit);
-
-    await setValue('Browser.History', JSON.stringify(next));
-
-    return next;
-};
-
-export const clearBrowserHistory = async () => {
-    await removeValue('Browser.History');
-
-    clearSiteIcons();
-
-    await imageCache.clearKind('unknown');
-};
+// The browser no longer keeps the sites it visits; this drops the list an earlier version kept on the device.
+export const forgetBrowserHistory = async () => removeValue('Browser.History');
 
 export const getBrowserFavorites = async (): Promise<BrowserFavorite[]> => {
     const stored = await getValue('Browser.Favorites');

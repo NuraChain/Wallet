@@ -13,25 +13,8 @@ import ConfirmDialog from '../../ui/confirm';
 import { T } from '../../utility/language';
 import { getSiteHost, managesSiteDevices } from '../../core/browser';
 import { Horizontal, Vertical } from '../../ui/stack';
-import type { BrowserFavorite, BrowserVisit } from '../../type/browser';
+import type { BrowserFavorite } from '../../type/browser';
 import { Grid } from '../../ui/wrap';
-
-function BrowserShortcut({ url, name, symbol, title, onPick }: { url: string; name: string; symbol?: string; title?: string; onPick: (url: string) => void }) {
-    return (
-        <Button
-            title={title}
-            variant='muted'
-            onClick={() => {
-                onPick(url);
-            }}
-            size='siteRow'
-        >
-            <SiteIcon url={url} symbol={symbol ?? name} />
-
-            <Text variant='body' dir='ltr' squeeze='x' grow truncate text={name} />
-        </Button>
-    );
-}
 
 /** LTR in every language: a favicon and its domain are an LTR pair. */
 function FavoriteCard({ item, grow = false, onPick }: { item: BrowserFavorite; grow?: boolean; onPick: (item: BrowserFavorite) => void }) {
@@ -60,14 +43,12 @@ function FavoriteCard({ item, grow = false, onPick }: { item: BrowserFavorite; g
 
 export default function DashboardBrowserStart({
     favorites,
-    visits,
     notice,
     onOpen,
     onFavoriteSave,
     onFavoriteRemove
 }: {
     favorites: BrowserFavorite[];
-    visits: BrowserVisit[];
     notice: string;
     onOpen: (url: string) => void;
     onFavoriteSave: (item: BrowserFavorite) => void;
@@ -156,25 +137,6 @@ export default function DashboardBrowserStart({
                             }}
                         />
                     </Grid>
-                )}
-
-                {!editing && visits.length > 0 && (
-                    <Vertical gap={2}>
-                        <Text as='h3' variant='title' text={T('Dashboard.Browser.Recent')} />
-
-                        <Grid look='recent'>
-                            {visits.map((item) => (
-                                <BrowserShortcut
-                                    key={item.url}
-                                    url={item.url}
-                                    name={getSiteHost(item.url)}
-                                    symbol={getSiteHost(item.url).toUpperCase()}
-                                    title={item.url}
-                                    onPick={onOpen}
-                                />
-                            ))}
-                        </Grid>
-                    </Vertical>
                 )}
 
                 {notice.length > 0 && (

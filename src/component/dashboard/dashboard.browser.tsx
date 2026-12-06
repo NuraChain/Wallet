@@ -19,12 +19,10 @@ import { disconnectAllDapps } from '../../core/dapp.rpc';
 import { dappIdentity, dappScript } from '../../core/dapp.script';
 import { setPresenceSite, watchPresencePage } from '../../core/presence';
 import {
-    addBrowserVisit,
     atBrowserStart,
-    clearBrowserHistory,
+    forgetBrowserHistory,
     frameLabel,
     getBrowserFavorites,
-    getBrowserHistory,
     getBrowserView,
     getNativeBrowser,
     getNativeTab,
@@ -40,7 +38,7 @@ import { getPlatform } from '../../utility/platform';
 import { inkOn } from '../../utility/color';
 import { useHasStatusBar } from '../../hook/platform';
 import type { Network } from '../../type/network';
-import type { BrowserFavorite, BrowserState, BrowserTab, BrowserView, BrowserVisit } from '../../type/browser';
+import type { BrowserFavorite, BrowserState, BrowserTab, BrowserView } from '../../type/browser';
 import Text from '../../ui/text';
 import { LoadStrip } from '../../ui/progress';
 
@@ -89,7 +87,6 @@ export default function DashboardBrowser({
 }) {
     const [settings, setSettings] = useState(false);
     const [view, setView] = useState<BrowserView>('mobile');
-    const [visits, setVisits] = useState<BrowserVisit[]>([]);
     const [favorites, setFavorites] = useState<BrowserFavorite[]>([]);
     const [icons, setIcons] = useState({ bytes: 0, count: 0, blocked: 0 });
     const [connections, setConnections] = useState(0);
@@ -211,11 +208,12 @@ export default function DashboardBrowser({
     useEffect(() => {
         const load = async () => {
             setView(await getBrowserView());
-            setVisits(await getBrowserHistory());
             setFavorites(await getBrowserFavorites());
         };
 
         void load();
+
+        void forgetBrowserHistory();
     }, []);
 
     useEffect(() => {
@@ -242,8 +240,6 @@ export default function DashboardBrowser({
         });
 
         setNotice((map) => new Map(map).set(active, ''));
-
-        void addBrowserVisit(url).then(setVisits);
     };
 
     useEffect(() => {
@@ -310,18 +306,6 @@ export default function DashboardBrowser({
             clearSiteIcons();
 
             await imageCache.clearKind('unknown');
-
-            setIcons(await imageCache.getCacheSize('unknown'));
-        };
-
-        void run();
-    };
-
-    const onClear = () => {
-        const run = async () => {
-            setVisits([]);
-
-            await clearBrowserHistory();
 
             setIcons(await imageCache.getCacheSize('unknown'));
         };
@@ -439,7 +423,6 @@ export default function DashboardBrowser({
                             {front && !shown ? (
                                 <DashboardBrowserStart
                                     favorites={favorites}
-                                    visits={visits}
                                     notice={notice.get(item.id) ?? ''}
                                     onOpen={onOpen}
                                     onFavoriteSave={onFavoriteSave}
@@ -468,13 +451,11 @@ export default function DashboardBrowser({
                     <DashboardBrowserSettings
                         key='browser-settings'
                         view={view}
-                        visits={visits.length}
                         icons={icons.count}
                         blocked={icons.blocked}
                         iconBytes={icons.bytes}
                         connections={connections}
                         onView={onView}
-                        onClear={onClear}
                         onClearCache={onClearCache}
                         onDisconnect={onDisconnect}
                         page={{
