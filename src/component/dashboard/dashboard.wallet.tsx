@@ -144,25 +144,25 @@ export default function DashboardWallet({
     return (
         <Vertical mt={2} squeeze='y' grow gap={4}>
             <Horizontal align='center' gap={2}>
-                <Button variant='chip' size='selector' squeeze='x' grow onClick={onAccounts}>
-                    <IconBox tone='badge' size={7} glyph={emoji.length > 0 ? 'small' : undefined}>
-                        {emoji.length > 0 ? emoji : <User size={14} />}
+                <Button variant='chip' size='selectorLarge' squeeze='x' grow onClick={onAccounts}>
+                    <IconBox tone='badge' size={8} glyph={emoji.length > 0 ? 'medium' : undefined}>
+                        {emoji.length > 0 ? emoji : <User size={16} />}
                     </IconBox>
 
-                    <Text variant='captionStrong' squeeze='x' grow truncate align='start' weight='medium' text={name} />
+                    <Text variant='body' squeeze='x' grow truncate align='start' weight='medium' text={name} />
 
-                    <ChevronDown size={12} className='shrink-0 opacity-40' />
+                    <ChevronDown size={14} className='shrink-0 opacity-40' />
                 </Button>
 
-                <Button variant='chip' size='selector' squeeze='x' grow onClick={onNetwork}>
-                    <TokenIcon primary kind='network' src={getNativeLogo(network.chainId)} symbol={network.symbol} size={7} glyph='tiny' />
+                <Button variant='chip' size='selectorLarge' squeeze='x' grow onClick={onNetwork}>
+                    <TokenIcon primary kind='network' src={getNativeLogo(network.chainId)} symbol={network.symbol} size={8} glyph='tiny' />
 
-                    <Text variant='captionStrong' squeeze='x' grow truncate align='start' weight='medium' text={network.name} />
+                    <Text variant='body' squeeze='x' grow truncate align='start' weight='medium' text={network.name} />
 
-                    <ChevronDown size={12} className='shrink-0 opacity-40' />
+                    <ChevronDown size={14} className='shrink-0 opacity-40' />
                 </Button>
 
-                <Button variant='chip' size='iconChip' onClick={onSettings} shrink={false} icon={<Settings size={17} />} />
+                <Button variant='chip' size='iconChipLarge' onClick={onSettings} shrink={false} icon={<Settings size={20} />} />
             </Horizontal>
 
             <DashboardOffline error={native.error} at={native.at} />
