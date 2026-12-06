@@ -4,7 +4,7 @@ import { Check, PenLine, Plus, Trash } from 'lucide-react';
 import Text from '../../ui/text';
 import Alert from '../../ui/alert';
 import Button from '../../ui/button';
-import { GlassTile } from '../../ui/glass';
+import { GlassButton, GlassTile } from '../../ui/glass';
 import SiteIcon from '../site.icon';
 import SiteForm from '../site.form';
 import ScrollBar from '../../ui/scrollbar';
@@ -66,15 +66,14 @@ export default function DashboardBrowserStart({
                     <Text as='h2' variant='heading' squeeze='x' truncate text={T('Dashboard.Browser.Start')} />
 
                     {(editing || favorites.length > 0) && (
-                        <Button
-                            variant='muted'
-                            size='small'
+                        <GlassButton
+                            size='md'
+                            glyph='small'
+                            title={editing ? T('Dashboard.Browser.FavoriteDone') : T('Dashboard.Browser.FavoriteManage')}
                             onClick={() => {
                                 setEditing(!editing);
                             }}
-                            leftIcon={editing ? <Check size={14} /> : <PenLine size={14} />}
-                            text={editing ? T('Dashboard.Browser.FavoriteDone') : T('Dashboard.Browser.FavoriteManage')}
-                            shrink={false}
+                            icon={editing ? <Check /> : <PenLine />}
                         />
                     )}
                 </Horizontal>

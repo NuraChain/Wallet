@@ -7,12 +7,16 @@ import { cn } from '../utility/cn';
 import { placement } from './place';
 import type { Placement } from './place';
 
+// glisse sizes a button's glyph with an unlayered rule, which outranks a utility unless forced.
+const glyphMap = { small: '[&>svg]:size-4!' } as const;
+
 /** A button of Liquid Glass: round when it holds one glyph, a pill when it has text after it. */
 export function GlassButton({
     icon,
     text,
     title,
     size = 'lg',
+    glyph,
     disabled = false,
     onClick,
     ...place
@@ -21,11 +25,20 @@ export function GlassButton({
     text?: string;
     title: string;
     size?: 'sm' | 'md' | 'lg';
+    /** A glyph smaller than glisse's 20px. */
+    glyph?: keyof typeof glyphMap;
     disabled?: boolean;
     onClick: () => void;
 } & Placement) {
     return (
-        <Button icon={icon} title={title} size={size} disabled={disabled} onClick={onClick} className={cn('shrink-0', placement(place))}>
+        <Button
+            icon={icon}
+            title={title}
+            size={size}
+            disabled={disabled}
+            onClick={onClick}
+            className={cn('shrink-0', glyph !== undefined && glyphMap[glyph], placement(place))}
+        >
             {text}
         </Button>
     );
