@@ -276,6 +276,8 @@
         "Browser": {
             "Title": "Navigateur",
             "Placeholder": "Rechercher ou saisir une adresse",
+            "Start": "Commencer à naviguer",
+            "More": "Plus",
             "TabEmpty": "Nouvel onglet",
             "TabClose": "Fermer l'onglet",
             "TabNew": "Nouvel onglet",

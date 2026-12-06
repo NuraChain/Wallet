@@ -1,16 +1,15 @@
 import config from '../../config';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { X, ArrowLeft, ArrowRight, House, Lock, RotateCw, Search, Settings, TriangleAlert } from 'lucide-react';
+import { ChevronLeft, Ellipsis, Lock, RotateCw, Search, TriangleAlert } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 
-import WebFrame from '../../ui/webview';
+import WebFrame, { WebCard } from '../../ui/webview';
 import DashboardBrowserStart from './dashboard.browser.start';
 import DashboardBrowserSettings from './dashboard.browser.settings';
 
-import Button from '../../ui/button';
-import Toolbar, { ToolbarButton } from '../../ui/toolbar';
 import { useBack } from '../../hook/back';
-import { FieldLead, TextField } from '../../ui/field';
+import { useTint } from '../../hook/tint';
+import { GlassBar, GlassButton, GlassField, GlassLens, GlassStage } from '../../ui/glass';
 
 import { T } from '../../utility/language';
 import { imageCache } from '../../core/image';
@@ -38,11 +37,10 @@ import {
     watchLabel
 } from '../../core/browser';
 import { getPlatform } from '../../utility/platform';
+import { inkOn } from '../../utility/color';
 import { useHasStatusBar } from '../../hook/platform';
-import { Vertical } from '../../ui/stack';
 import type { Network } from '../../type/network';
 import type { BrowserFavorite, BrowserState, BrowserTab, BrowserView, BrowserVisit } from '../../type/browser';
-import { Block } from '../../ui/wrap';
 import Text from '../../ui/text';
 import { LoadStrip } from '../../ui/progress';
 
@@ -211,17 +209,14 @@ export default function DashboardBrowser({
         getNativeBrowser()?.setDappScript?.(script);
     }, [script]);
 
-    const originGlyph = () => {
-        if (current.startsWith('http://')) {
-            return <TriangleAlert size={16} className='text-txt-error' />;
-        }
+    const tint = useTint();
 
-        if (current.startsWith('https://')) {
-            return <Lock size={14} />;
-        }
+    // Light ink is wanted on a dark tint, which is the glass's dark theme.
+    const onTint = tint.length > 0 ? inkOn(tint) : undefined;
 
-        return <Search size={16} />;
-    };
+    const barTheme = onTint === undefined ? undefined : { light: 'dark' as const, dark: 'light' as const }[onTint];
+
+    const insecure = current.startsWith('http://');
 
     const canBack = tab.home || (native ? state?.canBack === true : tab.index >= 0);
     const canForward = native ? state?.canForward === true : tab.index < tab.entries.length - 1;
@@ -402,83 +397,69 @@ export default function DashboardBrowser({
     const watched = keepsPages() ? favorites.filter((item) => item.notifications === true && originOf(item.url) !== frontOrigin) : [];
 
     return (
-        <Vertical relative squeeze='y' grow>
+        <GlassStage tint={tint.length > 0 ? tint : undefined}>
             {!full && (
-                <Toolbar>
-                    <ToolbarButton tone='danger' onClick={onExit} icon={<X size={16} />} />
-
-                    <ToolbarButton
-                        disabled={!canBack}
+                <GlassBar theme={barTheme}>
+                    <GlassButton
+                        title={canBack ? T('Dashboard.Browser.Back') : T('Dashboard.Browser.Exit')}
                         onClick={() => {
-                            onStep(-1);
-                        }}
-                        icon={<ArrowLeft size={16} className='rtl:rotate-180' />}
-                    />
-
-                    <ToolbarButton
-                        disabled={!canForward}
-                        onClick={() => {
-                            onStep(1);
-                        }}
-                        icon={<ArrowRight size={16} className='rtl:rotate-180' />}
-                    />
-
-                    <Block squeeze='x' grow>
-                        <TextField
-                            ref={addressRef}
-                            dir={tab.draft.length > 0 ? 'ltr' : undefined}
-                            value={tab.draft}
-                            placeholder={T('Dashboard.Browser.Placeholder')}
-                            onValue={(value) => {
-                                patch(active, (item) => ({ ...item, draft: value }));
-                            }}
-                            onEnter={() => {
-                                onOpen(tab.draft);
-                            }}
-                            size='compact'
-                            truncate
-                            room='both'
-                            textSize='tiny'
-                            leading={
-                                <FieldLead>
-                                    {originGlyph()}
-
-                                    {current.startsWith('http://') && (
-                                        <Text as='span' variant='plain' srOnly>
-                                            {T('Dashboard.Browser.Insecure')}
-                                        </Text>
-                                    )}
-                                </FieldLead>
+                            if (canBack) {
+                                onStep(-1);
+                            } else {
+                                onExit();
                             }
-                            trailing={
-                                <Button
-                                    variant='fieldAction'
+                        }}
+                        icon={<ChevronLeft className='rtl:rotate-180' />}
+                    />
+
+                    {!start && current.length > 0 && (
+                        <GlassLens tone={insecure ? 'error' : undefined}>
+                            {insecure ? <TriangleAlert size={18} /> : <Lock size={18} />}
+
+                            {insecure && <Text as='span' variant='plain' srOnly text={T('Dashboard.Browser.Insecure')} />}
+                        </GlassLens>
+                    )}
+
+                    <GlassField
+                        ref={addressRef}
+                        dir={tab.draft.length > 0 ? 'ltr' : undefined}
+                        value={tab.draft}
+                        placeholder={T('Dashboard.Browser.Placeholder')}
+                        icon={start ? <Search /> : undefined}
+                        onValue={(value) => {
+                            patch(active, (item) => ({ ...item, draft: value }));
+                        }}
+                        onEnter={() => {
+                            onOpen(tab.draft);
+                        }}
+                        trailing={
+                            start ? undefined : (
+                                <GlassButton
+                                    size='sm'
+                                    title={T('Dashboard.Browser.Reload')}
                                     onClick={() => {
                                         patch(active, (item) => ({ ...item, reload: item.reload + 1, home: false }));
                                     }}
-                                    icon={<RotateCw size={16} className={state?.loading === true ? 'animate-spin' : ''} />}
+                                    icon={<RotateCw className={state?.loading === true ? 'animate-spin' : undefined} />}
                                 />
-                            }
-                        />
-                    </Block>
-
-                    <ToolbarButton
-                        onClick={
-                            start
-                                ? () => {
-                                      setSettings(true);
-                                  }
-                                : onHome
+                            )
                         }
-                        icon={start ? <Settings size={16} /> : <House size={16} />}
                     />
-                </Toolbar>
+
+                    <GlassButton
+                        title={T('Dashboard.Browser.More')}
+                        onClick={() => {
+                            setSettings(true);
+                        }}
+                        icon={<Ellipsis />}
+                    />
+                </GlassBar>
             )}
 
             {/* One per tab, since it remembers how far the load it is showing has got. */}
             <LoadStrip key={tab.id} hidden={full} loading={state !== undefined && state.loading} progress={state?.progress ?? 0} />
 
-            <Block relative squeeze='y' grow>
+            <WebCard full={full}>
                 {tabs.map((item) => {
                     const front = item.id === active;
 
@@ -489,7 +470,7 @@ export default function DashboardBrowser({
                             key={item.id}
                             url={item.index < 0 ? '' : item.entries[item.index]}
                             label={frameLabel(item.id)}
-                            enabled={enabled && shown}
+                            enabled={enabled && shown && !settings}
                             desktop={view === 'desktop'}
                             reload={item.reload}
                             script={script}
@@ -524,7 +505,7 @@ export default function DashboardBrowser({
                         front={false}
                     />
                 ))}
-            </Block>
+            </WebCard>
 
             <AnimatePresence>
                 {settings && (
@@ -540,12 +521,27 @@ export default function DashboardBrowser({
                         onClear={onClear}
                         onClearCache={onClearCache}
                         onDisconnect={onDisconnect}
+                        page={
+                            start
+                                ? undefined
+                                : {
+                                      canForward,
+                                      onForward: () => {
+                                          setSettings(false);
+                                          onStep(1);
+                                      },
+                                      onHome: () => {
+                                          setSettings(false);
+                                          onHome();
+                                      }
+                                  }
+                        }
                         onClose={() => {
                             setSettings(false);
                         }}
                     />
                 )}
             </AnimatePresence>
-        </Vertical>
+        </GlassStage>
     );
 }

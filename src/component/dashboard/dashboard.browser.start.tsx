@@ -4,8 +4,7 @@ import { Check, PenLine, Plus, Trash } from 'lucide-react';
 import Text from '../../ui/text';
 import Alert from '../../ui/alert';
 import Button from '../../ui/button';
-import { Tab, TabBar } from '../../ui/tabs';
-import StatusBlock from '../../ui/state';
+import { GlassTile } from '../../ui/glass';
 import SiteIcon from '../site.icon';
 import SiteForm from '../site.form';
 import ScrollBar from '../../ui/scrollbar';
@@ -15,9 +14,7 @@ import { T } from '../../utility/language';
 import { getSiteHost, managesSiteDevices } from '../../core/browser';
 import { Horizontal, Vertical } from '../../ui/stack';
 import type { BrowserFavorite, BrowserVisit } from '../../type/browser';
-import { Block, Grid } from '../../ui/wrap';
-
-type TabKey = 'favorite' | 'history';
+import { Grid } from '../../ui/wrap';
 
 function BrowserShortcut({ url, name, symbol, title, onPick }: { url: string; name: string; symbol?: string; title?: string; onPick: (url: string) => void }) {
     return (
@@ -78,33 +75,18 @@ export default function DashboardBrowserStart({
 }) {
     const viewportRef = useRef<HTMLDivElement>(null);
 
-    const [tab, setTab] = useState<TabKey>('favorite');
     const [editing, setEditing] = useState(false);
 
     const [editor, setEditor] = useState<BrowserFavorite | boolean>(false);
     const [removing, setRemoving] = useState<BrowserFavorite | undefined>(undefined);
 
-    const tabMap: { key: TabKey; label: string }[] = [
-        { key: 'favorite', label: T('Dashboard.Browser.Favorite') },
-        { key: 'history', label: T('Dashboard.Browser.Recent') }
-    ];
-
     return (
         <Vertical relative fill='both'>
-            <Vertical ref={viewportRef} fill='both' gap={3} scroll='y' p={4} pb='bar'>
-                <TabBar>
-                    {tabMap.map((item) => (
-                        <Tab
-                            key={item.key}
-                            label={item.label}
-                            selected={item.key === tab}
-                            onSelect={() => {
-                                setTab(item.key);
-                            }}
-                        />
-                    ))}
+            <Vertical ref={viewportRef} fill='both' gap={5} scroll='y' p={4} pb='bar'>
+                <Horizontal align='center' justify='between' gap={2}>
+                    <Text as='h2' variant='heading' squeeze='x' truncate text={T('Dashboard.Browser.Start')} />
 
-                    {tab === 'favorite' && (
+                    {(editing || favorites.length > 0) && (
                         <Button
                             variant='muted'
                             size='small'
@@ -113,93 +95,87 @@ export default function DashboardBrowserStart({
                             }}
                             leftIcon={editing ? <Check size={14} /> : <PenLine size={14} />}
                             text={editing ? T('Dashboard.Browser.FavoriteDone') : T('Dashboard.Browser.FavoriteManage')}
-                            ms='auto'
-                            mb={1}
                             shrink={false}
                         />
                     )}
-                </TabBar>
+                </Horizontal>
 
-                <Block role='tabpanel'>
-                    {tab === 'favorite' &&
-                        (editing ? (
-                            <Vertical gap={2}>
-                                {favorites.map((item) => (
-                                    <Horizontal key={item.id} align='center' gap={2}>
-                                        <FavoriteCard
-                                            item={item}
-                                            grow
-                                            onPick={() => {
-                                                setEditor(item);
-                                            }}
-                                        />
-
-                                        <Button
-                                            variant='danger'
-                                            size='icon'
-                                            onClick={() => {
-                                                setRemoving(item);
-                                            }}
-                                            shrink={false}
-                                            icon={<Trash size={16} />}
-                                        />
-                                    </Horizontal>
-                                ))}
-
-                                <Button
-                                    variant='normal'
-                                    size='action'
-                                    onClick={() => {
-                                        setEditor(true);
+                {editing ? (
+                    <Vertical gap={2}>
+                        {favorites.map((item) => (
+                            <Horizontal key={item.id} align='center' gap={2}>
+                                <FavoriteCard
+                                    item={item}
+                                    grow
+                                    onPick={() => {
+                                        setEditor(item);
                                     }}
-                                    leftIcon={<Plus size={16} />}
-                                    text={T('Dashboard.Browser.FavoriteAdd')}
                                 />
-                            </Vertical>
-                        ) : (
-                            <Grid look='favorites'>
-                                {favorites.map((item) => (
-                                    <FavoriteCard
-                                        key={item.id}
-                                        item={item}
-                                        onPick={(picked) => {
-                                            onOpen(picked.url);
-                                        }}
-                                    />
-                                ))}
 
                                 <Button
-                                    variant='normal'
+                                    variant='danger'
+                                    size='icon'
                                     onClick={() => {
-                                        setEditor(true);
+                                        setRemoving(item);
                                     }}
-                                    size='siteAdd'
-                                >
-                                    <Plus size={16} className='shrink-0' />
-
-                                    <Text variant='inherit' squeeze='x' truncate text={T('Dashboard.Browser.FavoriteAdd')} />
-                                </Button>
-                            </Grid>
+                                    shrink={false}
+                                    icon={<Trash size={16} />}
+                                />
+                            </Horizontal>
                         ))}
 
-                    {tab === 'history' &&
-                        (visits.length === 0 ? (
-                            <StatusBlock panel text={T('Dashboard.Browser.RecentEmpty')} />
-                        ) : (
-                            <Grid look='recent'>
-                                {visits.map((item) => (
-                                    <BrowserShortcut
-                                        key={item.url}
-                                        url={item.url}
-                                        name={getSiteHost(item.url)}
-                                        symbol={getSiteHost(item.url).toUpperCase()}
-                                        title={item.url}
-                                        onPick={onOpen}
-                                    />
-                                ))}
-                            </Grid>
+                        <Button
+                            variant='normal'
+                            size='action'
+                            onClick={() => {
+                                setEditor(true);
+                            }}
+                            leftIcon={<Plus size={16} />}
+                            text={T('Dashboard.Browser.FavoriteAdd')}
+                        />
+                    </Vertical>
+                ) : (
+                    <Grid look='tiles'>
+                        {favorites.map((item) => (
+                            <GlassTile
+                                key={item.id}
+                                title={item.url}
+                                label={item.name}
+                                icon={<SiteIcon primary url={item.url} symbol={item.name} size={12} />}
+                                onClick={() => {
+                                    onOpen(item.url);
+                                }}
+                            />
                         ))}
-                </Block>
+
+                        <GlassTile
+                            label={T('Dashboard.Browser.FavoriteAdd')}
+                            icon={<Plus size={28} />}
+                            onClick={() => {
+                                setEditor(true);
+                            }}
+                        />
+                    </Grid>
+                )}
+
+                {!editing && visits.length > 0 && (
+                    <Vertical gap={2}>
+                        <Text as='h3' variant='title' text={T('Dashboard.Browser.Recent')} />
+
+                        <Grid look='recent'>
+                            {visits.map((item) => (
+                                <BrowserShortcut
+                                    key={item.url}
+                                    url={item.url}
+                                    name={getSiteHost(item.url)}
+                                    symbol={getSiteHost(item.url).toUpperCase()}
+                                    title={item.url}
+                                    onPick={onOpen}
+                                />
+                            ))}
+                        </Grid>
+                    </Vertical>
+                )}
 
                 {notice.length > 0 && (
                     <Vertical mt='auto' gap={1}>

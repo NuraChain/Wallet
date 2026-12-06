@@ -58,6 +58,11 @@ const applyBounds = async (view: Webview, rect: { x: number; y: number; width: n
     await view.setPosition(new LogicalPosition(rect.x, top));
 };
 
+/** The rounded card a page is shown in; edge to edge in full screen. Android rounds its native tab to the same radius. */
+export function WebCard({ full, children }: { full: boolean; children: ReactNode }) {
+    return <div className={cn('relative min-h-0 flex-1 overflow-hidden', !full && 'mx-3 mb-3 rounded-[1.75rem] border border-line bg-base-1')}>{children}</div>;
+}
+
 export default function WebFrame({
     label,
     url,

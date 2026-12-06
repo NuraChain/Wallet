@@ -276,6 +276,8 @@
         "Browser": {
             "Title": "Tarayıcı",
             "Placeholder": "Arayın veya adres girin",
+            "Start": "Gezinmeye başla",
+            "More": "Daha fazla",
             "TabEmpty": "Yeni sekme",
             "TabClose": "Sekmeyi kapat",
             "TabNew": "Yeni sekme",

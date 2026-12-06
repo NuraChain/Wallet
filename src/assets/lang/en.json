@@ -276,6 +276,8 @@
         "Browser": {
             "Title": "Browser",
             "Placeholder": "Search or enter address",
+            "Start": "Start browsing",
+            "More": "More",
             "TabEmpty": "New tab",
             "TabClose": "Close tab",
             "TabNew": "New tab",

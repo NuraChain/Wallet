@@ -276,6 +276,8 @@
         "Browser": {
             "Title": "浏览器",
             "Placeholder": "搜索或输入网址",
+            "Start": "开始浏览",
+            "More": "更多",
             "TabEmpty": "新标签页",
             "TabClose": "关闭标签页",
             "TabNew": "新标签页",
