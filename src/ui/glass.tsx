@@ -1,7 +1,7 @@
 import { Button, Glass, Input } from 'glisse';
 import type { ReactNode, Ref } from 'react';
 
-import Text from './text';
+import Marquee from './marquee';
 
 import { cn } from '../utility/cn';
 import { placement } from './place';
@@ -135,7 +135,7 @@ export function GlassTile({ icon, label, title, onClick }: { icon: ReactNode; la
                 {icon}
             </Glass>
 
-            <Text variant='body' dir='ltr' align='center' width='full' truncate text={label} />
+            <Marquee text={label} />
         </button>
     );
 }
