@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react';
 import tailwind from '@tailwindcss/vite';
 
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -14,7 +14,6 @@ const icon = `data:image/png;base64,${readFileSync('src/assets/image/logo.png').
 export default defineConfig(() => ({
     root: 'src',
     envDir: '..',
-    // Relative to root, which is src — left unset, Vitest parks its cache in src/node_modules.
     cacheDir: '../node_modules/.vite',
     clearScreen: false,
 
@@ -35,12 +34,6 @@ export default defineConfig(() => ({
         outDir: '../.dist',
         emptyOutDir: true,
         chunkSizeWarningLimit: 1024
-    },
-
-    test: {
-        include: ['**/*.test.ts'],
-        environment: 'node',
-        restoreMocks: true
     },
 
     server: {

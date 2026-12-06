@@ -54,7 +54,6 @@ Useful project scripts:
 | npm run android-aab | Build an Android App Bundle |
 | npm run extension | Build the browser extension |
 | npm run build | Type-check and build the web application |
-| npm test | Run the test suite |
 | npm run lint | Run Oxlint |
 
 Native Tauri targets require the relevant platform toolchains and SDKs. Consult the [Tauri documentation](https://v2.tauri.app/) for platform-specific prerequisites.
