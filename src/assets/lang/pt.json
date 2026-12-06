@@ -118,12 +118,6 @@
             "Search": "Pesquisar",
             "Swap": "Troca"
         },
-        "Mouse": {
-            "Title": "Mouse da carteira",
-            "Opacity": "Opacidade",
-            "Full": "Tela cheia",
-            "Exit": "Sair da tela cheia"
-        },
         "Offline": {
             "Title": "Sem conexão com a internet",
             "Failed": "Não foi possível acessar a rede",

@@ -37,7 +37,7 @@ export default function ProgressBar({ value, look, tone = 'accent' }: { value?: 
     );
 }
 
-export function LoadStrip({ loading, progress, hidden = false }: { loading: boolean; progress: number; hidden?: boolean }) {
+export function LoadStrip({ loading, progress }: { loading: boolean; progress: number }) {
     const tint = useTint();
 
     const tinted = tint.length > 0;
@@ -57,11 +57,7 @@ export function LoadStrip({ loading, progress, hidden = false }: { loading: bool
     return (
         <div
             style={tinted ? { backgroundColor: tint } : undefined}
-            className={cn(
-                'relative h-0.5 shrink-0 overflow-hidden transition-[background-color] duration-(--duration-base)',
-                tinted && inkMap[inkOn(tint)],
-                hidden && 'hidden'
-            )}
+            className={cn('relative h-0.5 shrink-0 overflow-hidden transition-[background-color] duration-(--duration-base)', tinted && inkMap[inkOn(tint)])}
         >
             {shown && (
                 <motion.div

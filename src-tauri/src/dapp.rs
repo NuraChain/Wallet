@@ -11,15 +11,6 @@ const BROWSER_PREFIX: &str = "nura-browser-";
 
 const WALLET_LABEL: &str = "main";
 
-const MOUSE_LABEL: &str = "nura-mouse";
-
-const MOUSE_MENU_LABEL: &str = "nura-mouse-menu";
-
-/// The mouse and its menu, which float over every page and may each place themselves.
-fn is_floating(label: &str) -> bool {
-    label == MOUSE_LABEL || label == MOUSE_MENU_LABEL
-}
-
 const REPLY_TIMEOUT: Duration = Duration::from_secs(600);
 
 #[derive(Default)]
@@ -239,22 +230,13 @@ pub async fn browser_open<R: Runtime>(
     // Linux ignores the position and size above. A miss is not fatal: the wallet places it again.
     #[cfg(target_os = "linux")]
     if let Some(page) = app.get_webview(&label) {
-        let _ = crate::stage::place(&page, false, x, y, width, height);
+        let _ = crate::stage::place(&page, x, y, width, height);
     }
 
     // Hidden in the same turn it is made, so a page opened out of sight never paints over the wallet.
     if !visible {
         if let Some(page) = app.get_webview(&label) {
             let _ = page.hide();
-        }
-    }
-
-    // A later child draws over the mouse; re-parenting it puts it back on top. Its menu goes first, so the
-    // mouse stays over the menu laid round it.
-    #[cfg(not(target_os = "linux"))]
-    for floating in [MOUSE_MENU_LABEL, MOUSE_LABEL] {
-        if let Some(view) = app.get_webview(floating) {
-            let _ = view.reparent(&window);
         }
     }
 
@@ -313,13 +295,11 @@ fn placed<R: Runtime>(
     caller: &Webview<R>,
     label: &str,
 ) -> Result<Webview<R>, String> {
-    let floating = is_floating(label);
-
-    if !floating && !is_page(label) {
+    if !is_page(label) {
         return Err("that webview is not one the wallet places".into());
     }
 
-    if caller.label() != WALLET_LABEL && !(floating && caller.label() == label) {
+    if caller.label() != WALLET_LABEL {
         return Err("only the wallet may place a webview".into());
     }
 
@@ -328,8 +308,7 @@ fn placed<R: Runtime>(
 }
 
 /// Moves and sizes a webview in one step, in logical pixels, so it is never drawn halfway between the
-/// two; the mouse grows round its own centre this way to hold its menu. On Linux, Tauri's own position
-/// and size calls do nothing to a child webview at all.
+/// two. On Linux, Tauri's own position and size calls do nothing to a child webview at all.
 #[tauri::command]
 pub async fn browser_place<R: Runtime>(
     app: AppHandle<R>,
@@ -343,7 +322,7 @@ pub async fn browser_place<R: Runtime>(
     let target = placed(&app, &webview, &label)?;
 
     #[cfg(target_os = "linux")]
-    let placing = crate::stage::place(&target, is_floating(&label), x, y, width, height);
+    let placing = crate::stage::place(&target, x, y, width, height);
 
     #[cfg(not(target_os = "linux"))]
     let placing = target.set_bounds(tauri::Rect {

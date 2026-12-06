@@ -71,9 +71,8 @@ export default function DashboardBrowser({
     enabled,
     request,
     ticket,
-    fullToggle,
     searchPress,
-    onFull,
+    onPage,
     onExit
 }: {
     network: Network;
@@ -82,12 +81,10 @@ export default function DashboardBrowser({
     enabled: boolean;
     request: string;
     ticket: number;
-    /** A counter, bumped per press of the mouse menu's full screen. */
-    fullToggle: number;
     /** A counter, bumped per press of the nav bar's search: the address field takes the focus. */
     searchPress: number;
-    /** Whether the page is in full screen, or undefined on the start page, where there is none. */
-    onFull: (full: boolean | undefined) => void;
+    /** Whether a page is open, rather than the start page. */
+    onPage: (open: boolean) => void;
     onExit: () => void;
 }) {
     const [settings, setSettings] = useState(false);
@@ -101,8 +98,6 @@ export default function DashboardBrowser({
 
     const active = tabs[0].id;
 
-    const [fullMode, setFullMode] = useState(false);
-    const [seenToggle, setSeenToggle] = useState(fullToggle);
     const [seenSearch, setSeenSearch] = useState(searchPress);
     const [focusing, setFocusing] = useState(0);
 
@@ -123,21 +118,9 @@ export default function DashboardBrowser({
 
     const native = getNativeBrowser() !== undefined;
 
-    // Derived, so coming home never leaves a page with no chrome and no way back.
-    const full = fullMode && !start;
-
-    if (fullToggle !== seenToggle) {
-        setSeenToggle(fullToggle);
-
-        if (!start) {
-            setFullMode(!full);
-        }
-    }
-
     if (searchPress !== seenSearch) {
         setSeenSearch(searchPress);
 
-        setFullMode(false);
         setFocusing((value) => value + 1);
     }
 
@@ -150,8 +133,8 @@ export default function DashboardBrowser({
     }, [focusing]);
 
     useEffect(() => {
-        onFull(start ? undefined : full);
-    }, [onFull, start, full]);
+        onPage(!start);
+    }, [onPage, start]);
 
     // A link followed inside the page is reported by the native view, not entered here.
     const page = start ? '' : (state?.url ?? '') || current;
@@ -184,24 +167,6 @@ export default function DashboardBrowser({
             showSiteTheme('');
         };
     }, [hasStatusBar, inView, start, tab.id]);
-
-    useEffect(() => {
-        if (!full) {
-            return undefined;
-        }
-
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                setFullMode(false);
-            }
-        };
-
-        window.addEventListener('keydown', onKey);
-
-        return () => {
-            window.removeEventListener('keydown', onKey);
-        };
-    }, [full]);
 
     const script = useMemo(() => dappScript(dappIdentity(network.chainId, 'native')), [network.chainId]);
 
@@ -319,15 +284,13 @@ export default function DashboardBrowser({
         patch(active, (item) => ({ ...item, home: true }));
     };
 
-    // Out of full screen first, then back through the page's history, and out of the browser at its first page.
+    // Back through the page's history, and out of the browser at its first page.
     useBack(() => {
         if (!inView) {
             return false;
         }
 
-        if (full) {
-            setFullMode(false);
-        } else if (canBack) {
+        if (canBack) {
             onStep(-1);
         } else {
             onExit();
@@ -398,68 +361,66 @@ export default function DashboardBrowser({
 
     return (
         <GlassStage tint={tint.length > 0 ? tint : undefined}>
-            {!full && (
-                <GlassBar theme={barTheme}>
-                    <GlassButton
-                        title={canBack ? T('Dashboard.Browser.Back') : T('Dashboard.Browser.Exit')}
-                        onClick={() => {
-                            if (canBack) {
-                                onStep(-1);
-                            } else {
-                                onExit();
-                            }
-                        }}
-                        icon={<ChevronLeft className='rtl:rotate-180' />}
-                    />
-
-                    {!start && current.length > 0 && (
-                        <GlassLens tone={insecure ? 'error' : undefined}>
-                            {insecure ? <TriangleAlert size={18} /> : <Lock size={18} />}
-
-                            {insecure && <Text as='span' variant='plain' srOnly text={T('Dashboard.Browser.Insecure')} />}
-                        </GlassLens>
-                    )}
-
-                    <GlassField
-                        ref={addressRef}
-                        dir={tab.draft.length > 0 ? 'ltr' : undefined}
-                        value={tab.draft}
-                        placeholder={T('Dashboard.Browser.Placeholder')}
-                        icon={start ? <Search /> : undefined}
-                        onValue={(value) => {
-                            patch(active, (item) => ({ ...item, draft: value }));
-                        }}
-                        onEnter={() => {
-                            onOpen(tab.draft);
-                        }}
-                        trailing={
-                            start ? undefined : (
-                                <GlassButton
-                                    size='sm'
-                                    title={T('Dashboard.Browser.Reload')}
-                                    onClick={() => {
-                                        patch(active, (item) => ({ ...item, reload: item.reload + 1, home: false }));
-                                    }}
-                                    icon={<RotateCw className={state?.loading === true ? 'animate-spin' : undefined} />}
-                                />
-                            )
+            <GlassBar theme={barTheme}>
+                <GlassButton
+                    title={canBack ? T('Dashboard.Browser.Back') : T('Dashboard.Browser.Exit')}
+                    onClick={() => {
+                        if (canBack) {
+                            onStep(-1);
+                        } else {
+                            onExit();
                         }
-                    />
+                    }}
+                    icon={<ChevronLeft className='rtl:rotate-180' />}
+                />
 
-                    <GlassButton
-                        title={T('Dashboard.Browser.More')}
-                        onClick={() => {
-                            setSettings(true);
-                        }}
-                        icon={<Ellipsis />}
-                    />
-                </GlassBar>
-            )}
+                {!start && current.length > 0 && (
+                    <GlassLens tone={insecure ? 'error' : undefined}>
+                        {insecure ? <TriangleAlert size={18} /> : <Lock size={18} />}
+
+                        {insecure && <Text as='span' variant='plain' srOnly text={T('Dashboard.Browser.Insecure')} />}
+                    </GlassLens>
+                )}
+
+                <GlassField
+                    ref={addressRef}
+                    dir={tab.draft.length > 0 ? 'ltr' : undefined}
+                    value={tab.draft}
+                    placeholder={T('Dashboard.Browser.Placeholder')}
+                    icon={start ? <Search /> : undefined}
+                    onValue={(value) => {
+                        patch(active, (item) => ({ ...item, draft: value }));
+                    }}
+                    onEnter={() => {
+                        onOpen(tab.draft);
+                    }}
+                    trailing={
+                        start ? undefined : (
+                            <GlassButton
+                                size='sm'
+                                title={T('Dashboard.Browser.Reload')}
+                                onClick={() => {
+                                    patch(active, (item) => ({ ...item, reload: item.reload + 1, home: false }));
+                                }}
+                                icon={<RotateCw className={state?.loading === true ? 'animate-spin' : undefined} />}
+                            />
+                        )
+                    }
+                />
+
+                <GlassButton
+                    title={T('Dashboard.Browser.More')}
+                    onClick={() => {
+                        setSettings(true);
+                    }}
+                    icon={<Ellipsis />}
+                />
+            </GlassBar>
 
             {/* One per tab, since it remembers how far the load it is showing has got. */}
-            <LoadStrip key={tab.id} hidden={full} loading={state !== undefined && state.loading} progress={state?.progress ?? 0} />
+            <LoadStrip key={tab.id} loading={state !== undefined && state.loading} progress={state?.progress ?? 0} />
 
-            <WebCard full={full}>
+            <WebCard>
                 {tabs.map((item) => {
                     const front = item.id === active;
 

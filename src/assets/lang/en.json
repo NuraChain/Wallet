@@ -118,12 +118,6 @@
             "Search": "Search",
             "Swap": "Swap"
         },
-        "Mouse": {
-            "Title": "Wallet Mouse",
-            "Opacity": "Opacity",
-            "Full": "Full screen",
-            "Exit": "Exit full screen"
-        },
         "Offline": {
             "Title": "No internet connection",
             "Failed": "Could not reach the network",

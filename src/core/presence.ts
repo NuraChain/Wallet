@@ -17,7 +17,7 @@ const tabStates = new Map<string, string>([
     ['Settings', settings]
 ]);
 
-// A dialog left out here, the speed dial or a dApp's request, is described by the tab it opens over.
+// A dialog left out here, such as a dApp's request, is described by the tab it opens over.
 const modalStates = new Map<DashboardModal, string>([
     ['send', 'Sending NURA'],
     ['receive', 'Receiving Crypto'],
@@ -27,7 +27,6 @@ const modalStates = new Map<DashboardModal, string>([
     ['network', wallet],
     ['redeem', wallet],
     ['language', settings],
-    ['mouse', settings],
     ['biometric', settings],
     ['phrase', settings],
     ['delete', settings]

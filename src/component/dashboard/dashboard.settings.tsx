@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ChevronRight, Fingerprint, Globe, Moon, MousePointerClick, ScanFace, Sun, FileText, Lock, Trash2 } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Fingerprint, Globe, Moon, ScanFace, Sun, FileText, Lock, Trash2 } from 'lucide-react';
 
 import Text from '../../ui/text';
 import Button from '../../ui/button';
@@ -20,7 +20,6 @@ export default function DashboardSettings({
     kind,
     onBack,
     onLanguage,
-    onMouse,
     biometric,
     onBiometric,
     onPhrase,
@@ -30,7 +29,6 @@ export default function DashboardSettings({
     kind: VaultKind;
     onBack: () => void;
     onLanguage: () => void;
-    onMouse?: () => void;
     /** Undefined where the device has no biometrics to offer. */
     biometric?: { kind: BiometricKind; on: boolean };
     onBiometric: () => void;
@@ -73,19 +71,6 @@ export default function DashboardSettings({
                 onClick={onToggleTheme}
                 trailing={<Text text={theme === 'light' ? T('Dashboard.Settings.ThemeLight') : T('Dashboard.Settings.ThemeDark')} />}
             />
-
-            {onMouse !== undefined && (
-                <MenuRow
-                    leading={
-                        <IconBox>
-                            <MousePointerClick size={16} />
-                        </IconBox>
-                    }
-                    label={T('Dashboard.Mouse.Title')}
-                    onClick={onMouse}
-                    trailing={chevron}
-                />
-            )}
 
             {biometric !== undefined && (
                 <MenuRow

@@ -118,12 +118,6 @@
             "Search": "Rechercher",
             "Swap": "Échange"
         },
-        "Mouse": {
-            "Title": "Souris du portefeuille",
-            "Opacity": "Opacité",
-            "Full": "Plein écran",
-            "Exit": "Quitter le plein écran"
-        },
         "Offline": {
             "Title": "Aucune connexion internet",
             "Failed": "Réseau injoignable",

@@ -21,9 +21,7 @@ export const layer = {
     base: 'z-10',
     chrome: 'z-20',
     popover: 'z-30',
-    dialog: 'z-40',
-    // A browser tab is a native view no z-index reaches, so an open page still covers this.
-    mouse: 'z-100'
+    dialog: 'z-40'
 } as const;
 
 const topMap = {

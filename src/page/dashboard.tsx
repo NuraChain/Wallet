@@ -2,7 +2,7 @@ import { Navigate, useNavigate } from 'react-router';
 import { platform } from '../platform';
 import { AnimatePresence } from 'motion/react';
 import { ArrowLeftRight, Globe, Search, Wallet, type LucideIcon } from 'lucide-react';
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import ScrollArea from '../ui/scroll';
 import PageContainer, { ScrollFrame } from '../ui/container';
@@ -20,8 +20,6 @@ import DashboardNetwork from '../component/dashboard/dashboard.network';
 import DashboardReceive from '../component/dashboard/dashboard.receive';
 import DashboardRequest from '../component/dashboard/dashboard.request';
 import DashboardSettings from '../component/dashboard/dashboard.settings';
-import DashboardMouse from '../component/dashboard/dashboard.mouse';
-import DashboardSpeed, { speedItems } from '../component/dashboard/dashboard.speed';
 import DashboardSwap from '../component/dashboard/dashboard.swap';
 import DashboardBiometric from '../component/dashboard/dashboard.biometric';
 
@@ -51,16 +49,14 @@ import { useBalance, useTokens } from '../hook/balance';
 import { useHasBrowser } from '../hook/platform';
 import { useBack } from '../hook/back';
 import { forgetSiteThemes, getSiteDevices, setSiteTheme } from '../core/browser';
-import { closeMouseMenu, openMouseMenu, showMouse } from '../core/mouse';
 import { setPresenceScreen } from '../core/presence';
 import { siteNotices } from '../core/notice';
-import Mouse from '../ui/mouse';
 
 import { getDirection, T } from '../utility/language';
 import { discoverTokens, hideToken, loadHiddenTokens, loadTokens, readToken, saveHiddenTokens, saveTokens, unhideToken } from '../core/token';
 import { discoveryDue, discoveryKey, markDiscovered } from '../core/token.cache';
 import { accountFirst, defaultAccountName, loadAccounts, saveAccounts, saveActiveAccount } from '../utility/account';
-import type { DashboardModal, Point } from '../type/app';
+import type { DashboardModal } from '../type/app';
 import type { Account, Vault } from '../type/wallet';
 import type { BiometricKind } from '../type/platform';
 import type { HiddenMap, TokenMap } from '../type/token';
@@ -86,10 +82,7 @@ function DashboardView({ vault }: { vault: Vault }) {
     const [active, setActive] = useState(walletIndex);
     const [account, setAccount] = useState(0);
     const [modal, setModal] = useState<DashboardModal>('none');
-    const [fullToggle, setFullToggle] = useState(0);
-    const [browserFull, setBrowserFull] = useState<boolean | undefined>(undefined);
-    const [speedAt, setSpeedAt] = useState<Point | undefined>(undefined);
-    const [speedOpen, setSpeedOpen] = useState(false);
+    const [pageOpen, setPageOpen] = useState(false);
     const [searchPress, setSearchPress] = useState(0);
     const [biometric, setBiometric] = useState<{ kind: BiometricKind; on: boolean } | undefined>(undefined);
     const [link, setLink] = useState({ url: '', ticket: 0 });
@@ -128,10 +121,10 @@ function DashboardView({ vault }: { vault: Vault }) {
             const browser = tabMap.findIndex((item) => item.key === 'Browser');
 
             // An open page is a native view that can only trail the slide a step behind, so switching to or from it is instant.
-            setInstant(browserFull !== undefined && (index === browser || active === browser));
+            setInstant(pageOpen && (index === browser || active === browser));
             setActive(index);
         },
-        [tabMap, browserFull, active]
+        [tabMap, pageOpen, active]
     );
 
     const closeModal = useCallback(() => {
@@ -182,72 +175,7 @@ function DashboardView({ vault }: { vault: Vault }) {
 
     const prompt = useDappPrompt();
 
-    const speedFull = tabMap[active].key === 'Browser' ? browserFull : undefined;
-
-    // A native mouse lays its menu round itself, above the browser page, which is left exactly as it was. Only the
-    // in-page mouse needs the wallet's own, and a page has to step aside for that one, as for any dialog.
-    // A press can still be on its way as a dialog opens, and the menu would open over it. Pressing the in-page mouse
-    // again while its menu is open collapses it, since the mouse is what the menu is laid round.
-    const onMouse = (at: Point | undefined) => {
-        if (modal === 'speed') {
-            setSpeedOpen(false);
-
-            return;
-        }
-
-        if (modal !== 'none' || prompt !== undefined) {
-            return;
-        }
-
-        if (!pageMouse && openMouseMenu(speedItems(speedFull), at)) {
-            return;
-        }
-
-        setSpeedAt(at);
-        setSpeedOpen(true);
-        setModal('speed');
-    };
-
-    const onSpeedTab = (key: string) => {
-        closeModal();
-        goKey(key);
-    };
-
-    const onSpeedFull = () => {
-        closeModal();
-        setFullToggle((value) => value + 1);
-    };
-
-    // Only a button the menu offers, and only one it offers enabled, does anything.
-    const onSpeedPick = (key: string) => {
-        if (!speedItems(speedFull).some((item) => item.key === key && !item.disabled)) {
-            return;
-        }
-
-        if (key === 'full') {
-            onSpeedFull();
-        } else {
-            onSpeedTab(key === 'wallet' ? 'Wallet' : 'Browser');
-        }
-    };
-
-    const onMouseEvent = useEffectEvent(onMouse);
-    const onPickEvent = useEffectEvent(onSpeedPick);
-
-    // Dragging the mouse away takes the dial with it, rather than leaving it round an empty spot.
-    const onMouseMove = () => {
-        setSpeedOpen(false);
-        closeMouseMenu();
-    };
-
-    // The mouse is drawn natively to stay above browser pages; this is the in-page fallback.
-    const [pageMouse, setPageMouse] = useState(false);
-
-    // Over the browser only, plus its own settings, which preview it, and the speed dial laid round it. A dialog of
-    // the wallet's would otherwise sit under it.
-    const mouseOn = hasBrowser && prompt === undefined && (modal === 'mouse' || modal === 'speed' || (modal === 'none' && tabMap[active].key === 'Browser'));
-
-    // The browser keeps the whole height, its own close button and the mouse leading back out; settings has its own way back.
+    // The browser keeps the whole height and its own way back out; so does settings.
     const barOn = tabMap[active].key !== 'Browser' && tabMap[active].key !== 'Settings';
 
     // The browser answers for itself; every other tab steps back to the wallet, and the wallet lets the app close.
@@ -283,25 +211,6 @@ function DashboardView({ vault }: { vault: Vault }) {
         goKey('Browser');
         setSearchPress((value) => value + 1);
     };
-
-    useEffect(() => {
-        if (!mouseOn) {
-            return undefined;
-        }
-
-        return showMouse({
-            onPress: (at) => {
-                onMouseEvent(at);
-            },
-            onMove: onMouseMove,
-            onPick: (key) => {
-                onPickEvent(key);
-            },
-            onFallback: () => {
-                setPageMouse(true);
-            }
-        });
-    }, [mouseOn]);
 
     const native = useBalance(address, network);
     const tokens = useTokens(address, network, tracked);
@@ -647,22 +556,6 @@ function DashboardView({ vault }: { vault: Vault }) {
 
                 {modal === 'redeem' && <DashboardRedeem key='redeem' address={address} onBrowse={onBrowse} onClose={closeModal} />}
 
-                {modal === 'mouse' && <DashboardMouse key='mouse' onClose={closeModal} />}
-
-                {modal === 'speed' && (
-                    <DashboardSpeed
-                        key='speed'
-                        at={speedAt}
-                        open={speedOpen}
-                        full={speedFull}
-                        onPick={onSpeedPick}
-                        onDismiss={() => {
-                            setSpeedOpen(false);
-                        }}
-                        onClose={closeModal}
-                    />
-                )}
-
                 {modal === 'phrase' && <DashboardPhrase key='phrase' kind={vault.kind} onClose={closeModal} />}
 
                 {modal === 'biometric' && (
@@ -683,8 +576,6 @@ function DashboardView({ vault }: { vault: Vault }) {
                 )}
             </AnimatePresence>
 
-            {pageMouse && mouseOn && <Mouse icon='logo' onPress={onMouse} onMove={onMouseMove} />}
-
             <Vertical fill='both'>
                 <Horizontal dir={getDirection()} squeeze='y' grow clip>
                     <Block squeeze='x' grow clip>
@@ -697,9 +588,8 @@ function DashboardView({ vault }: { vault: Vault }) {
                                                 network={network}
                                                 request={link.url}
                                                 ticket={link.ticket}
-                                                fullToggle={fullToggle}
                                                 searchPress={searchPress}
-                                                onFull={setBrowserFull}
+                                                onPage={setPageOpen}
                                                 inView={index === active}
                                                 enabled={index === active && modal === 'none' && prompt === undefined}
                                                 onExit={() => {
@@ -720,13 +610,6 @@ function DashboardView({ vault }: { vault: Vault }) {
                                                             onLanguage={() => {
                                                                 setModal('language');
                                                             }}
-                                                            onMouse={
-                                                                hasBrowser
-                                                                    ? () => {
-                                                                          setModal('mouse');
-                                                                      }
-                                                                    : undefined
-                                                            }
                                                             onLock={() => {
                                                                 lockSession();
                                                                 void navigate('/unlock', { replace: true });

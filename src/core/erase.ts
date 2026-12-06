@@ -19,7 +19,6 @@ import type { StorageKey } from '../type/storage';
 const fate: Record<StorageKey, 'erase' | 'keep'> = {
     'App.Language': 'keep',
     'App.Theme': 'keep',
-    'App.Mouse': 'keep',
     'App.Network': 'erase',
     'App.Networks': 'erase',
     'Wallet.Mnemonic': 'erase',

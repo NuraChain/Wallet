@@ -118,12 +118,6 @@
             "Search": "Ara",
             "Swap": "Takas"
         },
-        "Mouse": {
-            "Title": "Cüzdan faresi",
-            "Opacity": "Opaklık",
-            "Full": "Tam ekran",
-            "Exit": "Tam ekrandan çık"
-        },
         "Offline": {
             "Title": "İnternet bağlantısı yok",
             "Failed": "Ağa ulaşılamadı",

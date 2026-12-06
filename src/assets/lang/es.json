@@ -118,12 +118,6 @@
             "Search": "Buscar",
             "Swap": "Intercambio"
         },
-        "Mouse": {
-            "Title": "Ratón de la billetera",
-            "Opacity": "Opacidad",
-            "Full": "Pantalla completa",
-            "Exit": "Salir de pantalla completa"
-        },
         "Offline": {
             "Title": "Sin conexión a internet",
             "Failed": "No se pudo conectar con la red",

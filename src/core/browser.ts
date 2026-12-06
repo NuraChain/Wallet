@@ -18,12 +18,6 @@ export const watchLabel = (id: string) => `${watchPrefix}${id.replaceAll(/[^\w-]
 /** A page nobody can see: it may notify and read, and is refused anything the user would have to answer. */
 export const isWatchLabel = (label: string) => label.startsWith(watchPrefix);
 
-/** Not a page, so outside `nura-browser-*`. */
-export const mouseLabel = 'nura-mouse';
-
-/** The desktop mouse's menu: a webview of its own, under the mouse and over every page. */
-export const mouseMenuLabel = 'nura-mouse-menu';
-
 const defaultFavorites: BrowserFavorite[] = config.favorites;
 
 const historyLimit = 40;
@@ -173,15 +167,6 @@ interface BrowserBridge {
 
     clearData?: () => void;
 
-    showMouse?: (opacity: number) => void;
-    hideMouse?: () => void;
-    setMouseOpacity?: (opacity: number) => void;
-    setMouseIcon?: (icon: string) => void;
-
-    /** Lays the menu round the mouse, over every page: JSON of `{ items, colors }`. A pick comes back through `__nuraMouse('pick', key)`. */
-    showMouseMenu?: (menu: string) => void;
-    hideMouseMenu?: () => void;
-
     /** The ink the system draws its status bar in: `dark`, `light`, or empty for its own choice. */
     setBarInk?: (ink: string) => void;
 
@@ -219,11 +204,7 @@ export const closeBrowserLayers = () => {
 
             const views = await getAllWebviews();
 
-            await Promise.all(
-                views
-                    .filter((view) => view.label.startsWith('nura-browser-') || view.label === mouseLabel || view.label === mouseMenuLabel)
-                    .map(async (view) => view.close())
-            );
+            await Promise.all(views.filter((view) => view.label.startsWith('nura-browser-')).map(async (view) => view.close()));
         } catch {
             // Outside Tauri there is nothing to close.
         }

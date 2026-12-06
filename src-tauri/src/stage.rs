@@ -1,12 +1,10 @@
 //! wry ignores position and size outside a `gtk::Fixed`, so Tauri's `gtk::Box` is swapped for an
-//! overlay of `gtk::Fixed` layers. A window with a menu bar keeps its box, or the bar is lost.
+//! overlay holding a `gtk::Fixed` layer. A window with a menu bar keeps its box, or the bar is lost.
 
 use gtk::prelude::*;
 use tauri::{Runtime, Webview};
 
 const TABS: &str = "nura-tabs";
-
-const MOUSE: &str = "nura-mouse";
 
 fn build(wallet: &gtk::Widget) {
     let Some(lot) = wallet
@@ -34,17 +32,15 @@ fn build(wallet: &gtk::Widget) {
 
     overlay.add(wallet);
 
-    // Showing the window would re-show every hidden tab, so each layer is shown once and opted out.
-    for name in [TABS, MOUSE] {
-        let fixed = gtk::Fixed::new();
+    // Showing the window would re-show every hidden tab, so the layer is shown once and opted out.
+    let fixed = gtk::Fixed::new();
 
-        fixed.set_widget_name(name);
-        fixed.set_no_show_all(true);
-        fixed.show();
+    fixed.set_widget_name(TABS);
+    fixed.set_no_show_all(true);
+    fixed.show();
 
-        overlay.add_overlay(&fixed);
-        overlay.set_overlay_pass_through(&fixed, true);
-    }
+    overlay.add_overlay(&fixed);
+    overlay.set_overlay_pass_through(&fixed, true);
 
     lot.set_no_show_all(true);
     lot.hide();
@@ -59,7 +55,7 @@ fn build(wallet: &gtk::Widget) {
     wallet.grab_focus();
 }
 
-fn layer(widget: &gtk::Widget, name: &str) -> Option<gtk::Fixed> {
+fn layer(widget: &gtk::Widget) -> Option<gtk::Fixed> {
     let lot = match widget.parent()?.downcast::<gtk::Fixed>() {
         Ok(fixed) => return Some(fixed),
 
@@ -71,7 +67,7 @@ fn layer(widget: &gtk::Widget, name: &str) -> Option<gtk::Fixed> {
     let fixed = overlay
         .children()
         .into_iter()
-        .find(|child| child.widget_name() == name)?
+        .find(|child| child.widget_name() == TABS)?
         .downcast::<gtk::Fixed>()
         .ok()?;
 
@@ -90,18 +86,15 @@ pub fn raise<R: Runtime>(wallet: &Webview<R>) -> tauri::Result<()> {
 
 pub fn place<R: Runtime>(
     view: &Webview<R>,
-    floating: bool,
     x: f64,
     y: f64,
     width: f64,
     height: f64,
 ) -> tauri::Result<()> {
-    let name = if floating { MOUSE } else { TABS };
-
     view.with_webview(move |platform| {
         let widget = platform.inner().upcast::<gtk::Widget>();
 
-        let Some(fixed) = layer(&widget, name) else {
+        let Some(fixed) = layer(&widget) else {
             return;
         };
 
