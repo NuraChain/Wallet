@@ -31,7 +31,7 @@ export function GlassButton({
     );
 }
 
-/** A round pane of glass that only shows something, such as whether a page is secure. */
+/** A round pane of glass that only shows something, such as a warning that a page is not secure. */
 export function GlassLens({ tone, children }: { tone?: 'error'; children: ReactNode }) {
     return (
         <Glass className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', tone === 'error' ? 'text-txt-error' : 'text-txt-normal')}>

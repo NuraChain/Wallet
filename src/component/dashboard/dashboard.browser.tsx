@@ -1,6 +1,6 @@
 import config from '../../config';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Ellipsis, House, Lock, RotateCw, Search, TriangleAlert, Wallet } from 'lucide-react';
+import { Ellipsis, House, RotateCw, Search, TriangleAlert, Wallet } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 
 import WebFrame, { WebCard } from '../../ui/webview';
@@ -328,11 +328,11 @@ export default function DashboardBrowser({
                     icon={start ? <Wallet /> : <House />}
                 />
 
-                {!start && current.length > 0 && (
-                    <GlassLens tone={insecure ? 'error' : undefined}>
-                        {insecure ? <TriangleAlert size={18} /> : <Lock size={18} />}
+                {!start && insecure && (
+                    <GlassLens tone='error'>
+                        <TriangleAlert size={18} />
 
-                        {insecure && <Text as='span' variant='plain' srOnly text={T('Dashboard.Browser.Insecure')} />}
+                        <Text as='span' variant='plain' srOnly text={T('Dashboard.Browser.Insecure')} />
                     </GlassLens>
                 )}
 
