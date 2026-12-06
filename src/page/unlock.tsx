@@ -91,7 +91,11 @@ export default function UnlockPage() {
             setIsLoading(true);
 
             try {
-                const outcome = await unlockWithBiometric(T('Dashboard.Biometric.Prompt'));
+                const outcome = await unlockWithBiometric({
+                    cancel: T('App.Cancel'),
+                    reason: T('Dashboard.Biometric.Prompt'),
+                    title: T('Dashboard.Biometric.Title')
+                });
 
                 if (outcome === 'ok') {
                     await navigate('/dashboard', { replace: true });

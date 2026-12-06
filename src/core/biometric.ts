@@ -3,7 +3,7 @@ import { readVault } from './vault';
 import { passwordCheck } from './password';
 import { unlockSession } from './session';
 import { getValue, getValueEncrypted, removeValue, setValue } from '../utility/storage';
-import type { BiometricFailure, BiometricKind } from '../type/platform';
+import type { BiometricFailure, BiometricKind, BiometricPrompt } from '../type/platform';
 
 /*
  * Biometric unlock keeps a copy of the wallet password behind the device's biometrics (see PlatformBiometric) and, once a
@@ -26,7 +26,7 @@ export const disableBiometric = async () => {
 };
 
 /** Only with the password typed and checked: a copy is never made from anything but the real one. */
-export const enableBiometric = async (password: string, prompt: string): Promise<'ok' | 'invalid' | BiometricFailure> => {
+export const enableBiometric = async (password: string, prompt: BiometricPrompt): Promise<'ok' | 'invalid' | BiometricFailure> => {
     if ((await passwordCheck(password)) !== 'ok') {
         return 'invalid';
     }
@@ -47,7 +47,7 @@ export type BiometricUnlock = 'ok' | 'off' | BiometricFailure;
  * the wallet turn it off, so the password is asked for from then on. The password goes from the system's answer to the vault
  * and is held nowhere else.
  */
-export const unlockWithBiometric = async (prompt: string): Promise<BiometricUnlock> => {
+export const unlockWithBiometric = async (prompt: BiometricPrompt): Promise<BiometricUnlock> => {
     const sealed = (await getValue('Wallet.Biometric').catch(() => undefined)) ?? '';
 
     if (sealed.length === 0) {

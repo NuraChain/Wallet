@@ -343,10 +343,30 @@ const biometricKinds: Record<BiometryType, BiometricKind | undefined> = {
         },
 
         open: async (sealed, prompt) =>
-            biometricFailing(async () => (await biometricCipher(prompt, { allowDeviceCredential: false, dataToDecrypt: sealed })).data),
+            biometricFailing(
+                async () =>
+                    (
+                        await biometricCipher(prompt.reason, {
+                            allowDeviceCredential: false,
+                            cancelTitle: prompt.cancel,
+                            dataToDecrypt: sealed,
+                            title: prompt.title
+                        })
+                    ).data
+            ),
 
         seal: async (password, prompt) =>
-            biometricFailing(async () => (await biometricCipher(prompt, { allowDeviceCredential: false, dataToEncrypt: password })).data)
+            biometricFailing(
+                async () =>
+                    (
+                        await biometricCipher(prompt.reason, {
+                            allowDeviceCredential: false,
+                            cancelTitle: prompt.cancel,
+                            dataToEncrypt: password,
+                            title: prompt.title
+                        })
+                    ).data
+            )
     },
     keychainMark = 'keychain',
     appleBiometric: PlatformBiometric = {

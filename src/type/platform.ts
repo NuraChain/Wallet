@@ -65,14 +65,21 @@ export type BiometricKind = 'face' | 'fingerprint' | 'iris' | 'other';
  * The wallet password held behind the device's biometrics: Android's Keystore through the plugin's cipher, the Keychain on
  * iOS and macOS. Every method rejects with an `Error` whose message is a `BiometricFailure`, and none falls back to the device's own passcode.
  */
+/** The words on the system's own biometric sheet, which shows nothing of the app's. */
+export interface BiometricPrompt {
+    title: string;
+    reason: string;
+    cancel: string;
+}
+
 export interface PlatformBiometric {
     /** Undefined where this host cannot, or the device has nothing enrolled. */
     kind: () => Promise<BiometricKind | undefined>;
 
     /** Asks for a face or finger where the host must, and answers what to keep in `Wallet.Biometric`. */
-    seal: (password: string, reason: string) => Promise<string>;
+    seal: (password: string, prompt: BiometricPrompt) => Promise<string>;
 
-    open: (sealed: string, reason: string) => Promise<string>;
+    open: (sealed: string, prompt: BiometricPrompt) => Promise<string>;
 
     forget: () => Promise<void>;
 }

@@ -38,7 +38,11 @@ export default function DashboardBiometric({ onEnabled, onClose }: { onEnabled: 
             setBusy(true);
 
             try {
-                const outcome = await enableBiometric(password, T('Dashboard.Biometric.Prompt'));
+                const outcome = await enableBiometric(password, {
+                    cancel: T('App.Cancel'),
+                    reason: T('Dashboard.Biometric.Prompt'),
+                    title: T('Dashboard.Biometric.Title')
+                });
 
                 if (outcome === 'ok') {
                     setPassword('');
