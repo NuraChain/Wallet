@@ -52,8 +52,6 @@ const bareMap = {
     tab: `${focusRing} ${tabBase} text-txt-muted hover:text-txt-normal`,
     tabOn: `${focusRing} ${tabBase} text-txt-accent`,
     /** A tab of the dashboard's bottom bar; the pill under the one in view belongs to the bar, so it can slide between them. */
-    nav: `${focusRing} press relative flex cursor-pointer items-center justify-center text-txt-muted hover:text-txt-normal`,
-    navOn: `${focusRing} relative flex cursor-default items-center justify-center text-txt-normal transition-colors duration-(--duration-fast)`,
     option: `${focusRing} ${optionBase} press press-row hover:bg-btn-muted-hover`,
     optionOn: `${focusRing} ${optionBase} transition-colors duration-(--duration-fast) ${selectedTint}`,
     fieldSelect: `${focusRing} ${fieldSurface} flex h-14 w-full cursor-pointer items-center gap-3 rounded-surface px-3`,
@@ -74,8 +72,6 @@ const sizeMap = {
     iconChip: `relative ${tapArea} size-8 rounded-surface ios:size-9`,
     iconChipLarge: `relative ${tapArea} size-10 rounded-surface ios:size-11`,
     iconLarge: `relative ${tapArea} size-11 rounded-control`,
-    nav: 'h-full min-w-0 flex-1 rounded-full',
-    navAction: 'size-14 shrink-0 rounded-full',
     selector: 'h-8 gap-1 rounded-surface ps-1 pe-2 text-tiny ios:h-9',
     selectorLarge: 'h-10 gap-1.5 rounded-surface ps-1 pe-2.5 text-small ios:h-11',
     tile: 'h-16 w-20 flex-col gap-1 rounded-surface',

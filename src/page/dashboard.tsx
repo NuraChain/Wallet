@@ -61,7 +61,7 @@ import type { Account, Vault } from '../type/wallet';
 import type { BiometricKind } from '../type/platform';
 import type { HiddenMap, TokenMap } from '../type/token';
 import { Screen, Track } from '../ui/screen';
-import { NavAction, NavBar, NavTab } from '../ui/navbar';
+import { NavAction, NavBar } from '../ui/navbar';
 import { Horizontal, Vertical } from '../ui/stack';
 import { Block } from '../ui/wrap';
 
@@ -700,22 +700,11 @@ function DashboardView({ vault }: { vault: Vault }) {
                     {barOn && (
                         <NavBar
                             key='nav'
-                            count={barTabs.length}
-                            selected={barTabs.findIndex((item) => item.key === tabMap[active].key)}
+                            items={barTabs.map((item) => ({ key: item.key, label: T(`Dashboard.Nav.${item.key}`), icon: <item.icon /> }))}
+                            selected={barTabs.some((item) => item.key === tabMap[active].key) ? tabMap[active].key : null}
+                            onSelect={goKey}
                             action={hasBrowser ? <NavAction label={T('Dashboard.Nav.Search')} icon={<Search size={22} />} onClick={onSearch} /> : undefined}
-                        >
-                            {barTabs.map((item) => (
-                                <NavTab
-                                    key={item.key}
-                                    label={T(`Dashboard.Nav.${item.key}`)}
-                                    icon={<item.icon size={22} />}
-                                    selected={tabMap[active].key === item.key}
-                                    onSelect={() => {
-                                        goKey(item.key);
-                                    }}
-                                />
-                            ))}
-                        </NavBar>
+                        />
                     )}
                 </AnimatePresence>
             </Vertical>
