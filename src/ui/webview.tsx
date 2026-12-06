@@ -102,6 +102,7 @@ export default function WebFrame({
     }, [script]);
 
     useEffect(() => {
+        // oxlint-disable-next-line react/set-state-in-effect -- Each new address tries the native view again; the frame is only its fallback.
         setEmbedded(true);
     }, [url]);
 
@@ -355,6 +356,7 @@ export default function WebFrame({
         return () => {
             queue(destroy);
         };
+        // oxlint-disable-next-line react-hooks/exhaustive-deps -- onFallback is the parent's and new each render; the native view must not be rebuilt for it.
     }, [isLive, label, url, reload, desktop, queue]);
 
     useEffect(() => {
@@ -436,6 +438,7 @@ export default function WebFrame({
                     src={url}
                     title={title.length > 0 ? title : T('Dashboard.Browser.Title')}
                     referrerPolicy='no-referrer'
+                    // oxlint-disable-next-line react/iframe-missing-sandbox -- A page needs its own scripts and storage; it loads from another origin, so allow-same-origin gives it only its own.
                     sandbox='allow-scripts allow-forms allow-popups allow-same-origin'
                     className='size-full border-0 bg-base-1'
                 />

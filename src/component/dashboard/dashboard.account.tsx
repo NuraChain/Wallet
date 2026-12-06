@@ -46,6 +46,22 @@ const emojiList = [
     '🎲'
 ];
 
+const parseIndex = (value: string) => {
+    const trimmed = value.trim();
+
+    if (trimmed.length === 0) {
+        return;
+    }
+
+    const parsed = Number(trimmed);
+
+    if (!Number.isInteger(parsed) || parsed < accountFirst || parsed >= accountLimit) {
+        return;
+    }
+
+    return parsed;
+};
+
 export default function DashboardAccount({
     vault,
     accounts,
@@ -80,21 +96,6 @@ export default function DashboardAccount({
 
             return map;
         }, [vault, accounts]),
-        parseIndex = (value: string) => {
-            const trimmed = value.trim();
-
-            if (trimmed.length === 0) {
-                return;
-            }
-
-            const parsed = Number(trimmed);
-
-            if (!Number.isInteger(parsed) || parsed < accountFirst || parsed >= accountLimit) {
-                return;
-            }
-
-            return parsed;
-        },
         preview = useMemo(() => {
             const index = parseIndex(draftIndex);
 

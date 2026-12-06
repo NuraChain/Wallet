@@ -151,6 +151,7 @@ export const useHistory = (address: string, network: Network, tokens: Token[]) =
         if (hit !== undefined) {
             touchHistory(key);
 
+            // oxlint-disable-next-line react/set-state-in-effect -- Cached history shows at once, before the network answers.
             setItems(hit.entry.items.slice(0, pageSize));
             setNotice(hit.entry.notice);
             setLoading(false);
@@ -200,6 +201,7 @@ export const useHistory = (address: string, network: Network, tokens: Token[]) =
 
             done();
         };
+        // oxlint-disable-next-line react-hooks/exhaustive-deps -- network.id stands for it; the object can be replaced without the network changing.
     }, [address, network.id, api, tokenKey, nonce, key, online, claim]);
 
     return { items, loading, notice, refresh };

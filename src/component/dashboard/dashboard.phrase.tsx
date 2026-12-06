@@ -152,6 +152,7 @@ export default function DashboardPhrase({ kind, onClose }: { kind: VaultKind; on
                         /* Two columns before `sm` and no `truncate`: a word clipped to `busines` is written down that way. */
                         <SecretWords revealed={revealed}>
                             {words.map((word, index) => (
+                                // oxlint-disable-next-line react/no-array-index-key -- A phrase can repeat a word; its place is what tells the two apart.
                                 <SecretWord key={`${index}-${word}`} index={index} word={word} />
                             ))}
                         </SecretWords>

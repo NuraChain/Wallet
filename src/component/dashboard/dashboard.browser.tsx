@@ -1,5 +1,5 @@
 import config from '../../config';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Ellipsis, House, RotateCw, Search, TriangleAlert, Wallet } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 
@@ -206,6 +206,7 @@ export default function DashboardBrowser({
 
         void imageCache.getCacheSize('unknown').then(setIcons);
 
+        // oxlint-disable-next-line react/set-state-in-effect -- The counts are read as the menu opens; nothing announces a change to them.
         setConnections(getConnections().length);
     }, [settings]);
 
@@ -225,9 +226,12 @@ export default function DashboardBrowser({
         setNotice((map) => new Map(map).set(active, ''));
     };
 
+    const onRequest = useEffectEvent(onOpen);
+
     useEffect(() => {
         if (ticket > 0 && request.length > 0) {
-            onOpen(request);
+            // oxlint-disable-next-line react/set-state-in-effect -- Opening the page asked for is what this effect is for.
+            onRequest(request);
         }
     }, [ticket, request]);
 

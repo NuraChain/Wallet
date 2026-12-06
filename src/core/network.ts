@@ -92,12 +92,13 @@ export const initNetwork = async () => {
             if (Array.isArray(parsed)) {
                 customNetworks = parsed
                     .filter((item) => typeof item.id === 'string' && typeof item.chainId === 'number' && typeof item.rpcUrl === 'string')
-                    .map((item) => ({
-                        ...item,
-                        rpcBackups: Array.isArray(item.rpcBackups)
-                            ? item.rpcBackups.filter((url): url is string => typeof url === 'string' && url.length > 0)
-                            : []
-                    }));
+                    .map((item) =>
+                        Object.assign(item, {
+                            rpcBackups: Array.isArray(item.rpcBackups)
+                                ? item.rpcBackups.filter((url): url is string => typeof url === 'string' && url.length > 0)
+                                : []
+                        })
+                    );
             }
         } catch {
             customNetworks = [];

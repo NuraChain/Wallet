@@ -112,7 +112,7 @@ function DashboardView({ vault }: { vault: Vault }) {
                 setInstant(pageOpen && (index === browser || active === browser));
                 setActive(index);
             },
-            [tabMap, pageOpen, active]
+            [tabMap, pageOpen, active, setInstant, setActive]
         ),
         closeModal = useCallback(() => {
             setModal('none');
@@ -217,6 +217,7 @@ function DashboardView({ vault }: { vault: Vault }) {
         };
 
         void run();
+        // oxlint-disable-next-line react-hooks/exhaustive-deps -- Runs once as the wallet opens; derivable cannot change while it is unlocked.
     }, []);
 
     useEffect(() => {
@@ -278,6 +279,7 @@ function DashboardView({ vault }: { vault: Vault }) {
         return () => {
             live = false;
         };
+        // oxlint-disable-next-line react-hooks/exhaustive-deps -- network.chainId stands for it; the object can be replaced without the chain changing.
     }, [loaded, address, network.chainId, scan, online]);
 
     const onAddToken = async (contract: string) => {
@@ -378,6 +380,7 @@ function DashboardView({ vault }: { vault: Vault }) {
 
             return (await onAddToken(contract)).length === 0;
         });
+        // oxlint-disable-next-line react-hooks/exhaustive-deps -- onAddToken is new each render; the handler is set again whenever what it reads changes.
     }, [tracked, tokenMap, hidden, network.chainId]);
 
     // Capped by refreshLimit, since ethers only times out after five minutes; the token sweep is not awaited.

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 const stack: (() => void)[] = [],
     onKeyDown = (event: KeyboardEvent) => {
@@ -17,7 +17,9 @@ const stack: (() => void)[] = [],
 export const useDismiss = (active: boolean, onClose: () => void) => {
     const closeRef = useRef(onClose);
 
-    closeRef.current = onClose;
+    useLayoutEffect(() => {
+        closeRef.current = onClose;
+    });
 
     useEffect(() => {
         if (!active) {

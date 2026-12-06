@@ -4,13 +4,13 @@ import { imageCache } from '../core/image';
 import { resolveSiteIcon } from '../core/site.icon';
 import type { ImageKind } from '../type/token';
 
+// Each answer is kept with the request it answers, so a new url shows nothing until its own answer arrives.
 export const useCachedImage = (url: string, kind: ImageKind = 'unknown') => {
-    const [source, setSource] = useState('');
+    const key = `${kind} ${url}`,
+        [found, setFound] = useState({ key: '', source: '' });
 
     useEffect(() => {
         let live = true;
-
-        setSource('');
 
         if (url.length === 0) {
             return;
@@ -18,7 +18,7 @@ export const useCachedImage = (url: string, kind: ImageKind = 'unknown') => {
 
         void imageCache.get(url, kind).then((value) => {
             if (live) {
-                setSource(value.length > 0 ? value : url);
+                setFound({ key: `${kind} ${url}`, source: value.length > 0 ? value : url });
             }
         });
 
@@ -27,17 +27,15 @@ export const useCachedImage = (url: string, kind: ImageKind = 'unknown') => {
         };
     }, [url, kind]);
 
-    return source;
+    return found.key === key ? found.source : '';
 };
 
 /** Empty while the lookup runs and for a host that offers nothing, which leaves the lettered box on screen. */
 export const useSiteIcon = (url: string) => {
-    const [icon, setIcon] = useState('');
+    const [found, setFound] = useState({ icon: '', url: '' });
 
     useEffect(() => {
         let live = true;
-
-        setIcon('');
 
         if (url.length === 0) {
             return;
@@ -45,7 +43,7 @@ export const useSiteIcon = (url: string) => {
 
         void resolveSiteIcon(url).then((value) => {
             if (live) {
-                setIcon(value);
+                setFound({ icon: value, url });
             }
         });
 
@@ -54,5 +52,5 @@ export const useSiteIcon = (url: string) => {
         };
     }, [url]);
 
-    return icon;
+    return found.url === url ? found.icon : '';
 };

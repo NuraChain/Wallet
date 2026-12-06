@@ -1,5 +1,5 @@
 import { Loader } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import Spinner from './spinner';
@@ -43,7 +43,9 @@ export default function ScrollArea({ fill = false, children, onRefresh }: { fill
         lastWheelRef = useRef(0),
         [refreshing, setRefreshing] = useState(false);
 
-    refreshRef.current = onRefresh;
+    useLayoutEffect(() => {
+        refreshRef.current = onRefresh;
+    });
 
     useEffect(() => {
         const element = viewportRef.current;

@@ -40,7 +40,7 @@ export default function TitleBar() {
             };
 
             void run();
-        }, [wide]),
+        }, [wide, setWide]),
         onClose = useCallback(() => {
             void getCurrentWindow().hide();
         }, []);

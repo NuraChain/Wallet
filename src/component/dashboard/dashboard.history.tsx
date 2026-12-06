@@ -75,6 +75,7 @@ export default function DashboardHistory({
         };
 
     useEffect(() => {
+        // oxlint-disable-next-line react/set-state-in-effect -- A new search or filter starts again from the first page.
         setShown(step);
     }, [query, filter]);
 

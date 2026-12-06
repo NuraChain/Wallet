@@ -31,6 +31,7 @@ export const useBalance = (address: string, network: Network) => {
         lastNonce.current = nonce;
 
         if (hit !== undefined) {
+            // oxlint-disable-next-line react/set-state-in-effect -- A cached balance shows at once, before the network answers.
             setHeld({ at: hit.written, key, value: hit.value });
             setLoading(false);
             setError(false);
@@ -93,7 +94,7 @@ export const useBalance = (address: string, network: Network) => {
 
             done();
         };
-    }, [key, nonce, online, claim]);
+    }, [address, key, nonce, online, claim]);
 
     const value = fresh ? held.value : 0n;
 
@@ -122,6 +123,7 @@ export const useTokens = (address: string, network: Network, list: Token[]) => {
         lastNonce.current = nonce;
 
         if (hit !== undefined) {
+            // oxlint-disable-next-line react/set-state-in-effect -- Cached balances show at once, before the network answers.
             setHeld({ at: hit.written, key, tokens: hit.tokens });
             setLoading(false);
             setError(false);
@@ -180,6 +182,7 @@ export const useTokens = (address: string, network: Network, list: Token[]) => {
 
             done();
         };
+        // oxlint-disable-next-line react-hooks/exhaustive-deps -- cacheKey stands for both: it changes with the address and the list's addresses, and the list itself is a new array each render.
     }, [key, listKey, nonce, cacheKey, online, claim]);
 
     return { at: fresh ? held.at : 0, error, loading: loading || !fresh, refresh, tokens: fresh ? held.tokens : [] };
