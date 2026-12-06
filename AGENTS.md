@@ -110,3 +110,6 @@ Conventional Commits, as in the [contributing guide](contributing.md): a short l
 imperative subject, scoped (`fix(dashboard): …`, `build: …`). One commit per change. No
 co-author, sign-off or tool trailers. Never commit `.env*` (except `.env.example`), keystores, or
 `src-tauri/gen/android/keystore.properties`.
+
+Before every push, run `npm run lint:fix`. If it changes files, commit them as their own
+`style: apply lint fixes` commit, then push.
