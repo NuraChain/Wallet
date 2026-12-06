@@ -81,7 +81,9 @@ export function GlassField({
                     onEnter();
                 }
             }}
-            className='min-w-0 flex-1'
+            // A button at the end sits as far from the edge as from the top and bottom, nearer than glisse's 16px. Its rule is
+            // unlayered, so it outranks a utility unless forced.
+            className={cn('min-w-0 flex-1', trailing !== undefined && 'gap-1.5! pe-1.5!')}
         />
     );
 }
