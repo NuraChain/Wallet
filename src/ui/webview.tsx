@@ -60,7 +60,7 @@ const applyBounds = async (view: Webview, rect: { x: number; y: number; width: n
 
 /** The rounded card a page is shown in. Android rounds its native tab to the same radius. */
 export function WebCard({ children }: { children: ReactNode }) {
-    return <div className='relative mx-3 mb-3 min-h-0 flex-1 overflow-hidden rounded-[1.75rem] border border-line bg-base-1'>{children}</div>;
+    return <div className='relative mx-3 mb-7 min-h-0 flex-1 overflow-hidden rounded-[1.75rem] border border-line bg-base-1'>{children}</div>;
 }
 
 export default function WebFrame({
