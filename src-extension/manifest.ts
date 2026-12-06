@@ -1,4 +1,3 @@
-import { appVersion, manifestVersion } from './version.ts';
 import type { Target } from '../src/type/extension.ts';
 
 const isChromium = (target: Target) => target === 'chrome' || target === 'edge';
@@ -59,16 +58,19 @@ const contentScripts = (target: Target) => {
     return [{ ...relay, js: ['inpage.js'], world: 'MAIN' }, relay];
 };
 
-export const buildManifest = (target: Target) => ({
+// Stores accept only one to four dot-separated integers; the full string goes in version_name.
+const storeVersion = (version: string) => version.split(/[-+]/u)[0] ?? '0.0.0';
+
+export const buildManifest = (target: Target, version: string) => ({
     manifest_version: 3,
     name: 'Nura Wallet',
     short_name: 'Nura',
     description: 'A self-custodial wallet for Nura Chain, Ethereum and BNB Smart Chain.',
-    version: manifestVersion,
+    version: storeVersion(version),
     homepage_url: 'https://nurachain.net',
 
-    ...(isChromium(target) ? { minimum_chrome_version: '116', version_name: appVersion } : {}),
-    ...(target === 'safari' ? { version_name: appVersion } : {}),
+    ...(isChromium(target) ? { minimum_chrome_version: '116', version_name: version } : {}),
+    ...(target === 'safari' ? { version_name: version } : {}),
 
     ...(target === 'firefox'
         ? {

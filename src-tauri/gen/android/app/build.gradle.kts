@@ -7,14 +7,6 @@ plugins {
     id("rust")
 }
 
-val tauriProperties = Properties().apply {
-    val propFile = file("tauri.properties")
-
-    if (propFile.exists()) {
-        propFile.inputStream().use { load(it) }
-    }
-}
-
 // Release signing, when a keystore has been provided. The file lives outside version control (see
 // .gitignore) and is written by CI from repository secrets, or created by hand for a local release
 // build. Absent it, the release build stays unsigned and simply cannot be installed.
@@ -28,10 +20,9 @@ val keystoreProperties = Properties().apply {
 
 val keystorePath: String? = keystoreProperties.getProperty("storeFile")
 
-// The version, from the file the release is checked against. `tauri.properties` above is written by
-// the Tauri CLI during its own build and is git-ignored, so it is absent on a fresh clone and whenever
-// Gradle is driven directly — and the literals that used to stand in for it then were `1` and `1.0`,
-// which is what the installed app actually reported however many times Cargo.toml was bumped.
+// The version, from Cargo.toml, the only place it is written. The Tauri CLI writes `tauri.properties`
+// only from a version in its own config, which there is none of, so a copy left there is stale and is
+// not read.
 //
 // Only the first `version` line is taken: dependencies declare theirs as `name = { version = ... }`,
 // which does not start the line.
@@ -44,8 +35,7 @@ val cargoVersion: String = rootProject.file("../../Cargo.toml")
     ?: "1.0"
 
 // Android orders updates by this number and refuses to go backwards, so it has to rise with the
-// version and mean the same thing however the build was started. The weighting is the Tauri CLI's own,
-// which matters on the day one build writes `tauri.properties` and the next one does not.
+// version. The weighting is the Tauri CLI's own, so the numbers carry on from the builds it stamped.
 val cargoVersionCode: Int = cargoVersion.split('.').let { parts ->
     val part = { index: Int -> parts.getOrNull(index)?.trim()?.toIntOrNull() ?: 0 }
 
@@ -62,10 +52,8 @@ android {
         applicationId = "wallet.nurachain.net"
         minSdk = 24
         targetSdk = 36
-        // What the CLI wrote wins, since that is where an explicit `versionCode` in the Tauri config
-        // lands; Cargo.toml answers for every build the CLI did not prepare.
-        versionCode = tauriProperties.getProperty("tauri.android.versionCode")?.toIntOrNull() ?: cargoVersionCode
-        versionName = tauriProperties.getProperty("tauri.android.versionName") ?: cargoVersion
+        versionCode = cargoVersionCode
+        versionName = cargoVersion
     }
 
     signingConfigs {

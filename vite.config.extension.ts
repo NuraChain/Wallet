@@ -7,8 +7,9 @@ import tailwind from '@tailwindcss/vite';
 import { defineConfig, type EnvironmentOptions } from 'vite';
 
 import { emitTargets } from './src-extension/emit.ts';
-import { appVersion } from './src-extension/version.ts';
 import { inpageModule } from './src-extension/plugin.inpage.ts';
+
+import { appVersion } from './vite.config.ts';
 
 const icon = `data:image/png;base64,${readFileSync('src/assets/image/logo.png').toString('base64')}`;
 
@@ -86,7 +87,7 @@ export default defineConfig({
             await builder.build(builder.environments.content!);
             await builder.build(builder.environments.inpage!);
 
-            const written = await emitTargets({ build, out });
+            const written = await emitTargets({ build, out, version: appVersion });
 
             // oxlint-disable-next-line no-console
             console.info(`\nPackaged ${written.join(', ')} into ${out}/`);

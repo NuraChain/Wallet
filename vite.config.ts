@@ -5,11 +5,15 @@ import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { appVersion } from './src-extension/version.ts';
-
 const host = process.env.TAURI_DEV_HOST;
 
 const icon = `data:image/png;base64,${readFileSync('src/assets/image/logo.png').toString('base64')}`;
+
+/**
+ * The app's one version, read from Cargo.toml's first `version` line: dependencies declare theirs as
+ * `name = { version = ... }`, which does not start a line. The extension's build reads it from here too.
+ */
+export const appVersion = /^version\s*=\s*"(?<semver>[^"]+)"/mu.exec(readFileSync('src-tauri/Cargo.toml', 'utf8'))?.groups?.semver ?? '0.0.0';
 
 export default defineConfig(() => ({
     root: 'src',

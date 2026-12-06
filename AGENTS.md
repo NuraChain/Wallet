@@ -90,9 +90,10 @@ address for the dev server. Pass the machine's LAN address explicitly:
 - **Tauri:** capabilities live in the per-platform `tauri.*.conf.json` files. `browser-capability`
   (third-party pages) grants exactly one command; widening it is a security decision.
 - **dApp provider:** a request's origin is stamped by the transport, never read from the page.
-- **Version:** written twice, as `version` in `src-tauri/Cargo.toml` and in
-  `src-tauri/tauri.conf.json`. A bump edits both, plus `Cargo.lock`; the release workflow fails
-  when they differ.
+- **Version:** written once, as `version` in `src-tauri/Cargo.toml`. A bump edits it and
+  `Cargo.lock`, nothing else. `vite.config.ts` reads it for the app and the extension; Tauri falls
+  back to it on desktop, and Gradle on Android. Never add `version` to a `tauri.*.conf.json` or a
+  second copy anywhere: the release workflow hands it to the iOS build through `--config`.
 
 ## Verifying a change
 
