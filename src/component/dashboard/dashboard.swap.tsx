@@ -13,6 +13,7 @@ import AddressBlock from '../../ui/address';
 import SectionHeader from '../../ui/section';
 import { TextField } from '../../ui/field';
 import { GlassButton } from '../../ui/glass';
+import { FlipGlyph, FlipPair } from '../../ui/flip';
 import { Horizontal, Vertical } from '../../ui/stack';
 
 import { T } from '../../utility/language';
@@ -166,6 +167,7 @@ export default function DashboardSwap({
     const [to, setTo] = useState<SwapAsset>(swapTokens[1]);
     const [amount, setAmount] = useState('');
     const [slippage, setSlippage] = useState(50);
+    const [turn, setTurn] = useState(0);
     const [tuning, setTuning] = useState(false);
 
     const [balances, setBalances] = useState<Record<string, bigint>>({});
@@ -306,6 +308,7 @@ export default function DashboardSwap({
     };
 
     const onFlip = () => {
+        setTurn((value) => value + 1);
         setFrom(to);
         setTo(from);
         setAmount('');
@@ -445,64 +448,80 @@ export default function DashboardSwap({
                         </Popover>
                     </PopoverAnchor>
 
-                    <GlassButton size='md' title={T('Dashboard.Swap.Flip')} disabled={pending} onClick={onFlip} icon={<ArrowDownUp />} />
+                    <GlassButton
+                        size='md'
+                        title={T('Dashboard.Swap.Flip')}
+                        disabled={pending}
+                        onClick={onFlip}
+                        icon={
+                            <FlipGlyph turn={turn}>
+                                <ArrowDownUp size={20} />
+                            </FlipGlyph>
+                        }
+                    />
                 </Horizontal>
             </Horizontal>
 
-            <Panel flow='column' gap={2}>
-                <SectionHeader title={T('Dashboard.Swap.Pay')}>
-                    {!isNativeAsset(from) && fromBalance !== undefined && (
-                        <Button
-                            variant='muted'
-                            size='small'
-                            disabled={pending}
-                            onClick={() => {
-                                setAmount(formatUnits(fromBalance, from.decimals));
+            <FlipPair
+                turn={turn}
+                first={
+                    <Panel flow='column' gap={2}>
+                        <SectionHeader title={T('Dashboard.Swap.Pay')}>
+                            {!isNativeAsset(from) && fromBalance !== undefined && (
+                                <Button
+                                    variant='muted'
+                                    size='small'
+                                    disabled={pending}
+                                    onClick={() => {
+                                        setAmount(formatUnits(fromBalance, from.decimals));
+                                    }}
+                                    text={T('Dashboard.Send.Max', trimAmount(formatUnits(fromBalance, from.decimals)))}
+                                />
+                            )}
+                        </SectionHeader>
+
+                        <AssetPick
+                            label={T('Dashboard.Swap.Pay')}
+                            assets={assets}
+                            chosen={from}
+                            balances={balances}
+                            onPick={(asset) => {
+                                onPick('from', asset);
                             }}
-                            text={T('Dashboard.Send.Max', trimAmount(formatUnits(fromBalance, from.decimals)))}
                         />
-                    )}
-                </SectionHeader>
 
-                <AssetPick
-                    label={T('Dashboard.Swap.Pay')}
-                    assets={assets}
-                    chosen={from}
-                    balances={balances}
-                    onPick={(asset) => {
-                        onPick('from', asset);
-                    }}
-                />
+                        <TextField
+                            value={amount}
+                            dir='ltr'
+                            inputMode='decimal'
+                            placeholder='0.0'
+                            disabled={pending}
+                            onValue={(value) => {
+                                setAmount(latinDigits(value));
+                                setStep('form');
+                            }}
+                            mono
+                        />
+                    </Panel>
+                }
+                second={
+                    <Panel flow='column' gap={2}>
+                        <Text text={T('Dashboard.Swap.Receive')} />
 
-                <TextField
-                    value={amount}
-                    dir='ltr'
-                    inputMode='decimal'
-                    placeholder='0.0'
-                    disabled={pending}
-                    onValue={(value) => {
-                        setAmount(latinDigits(value));
-                        setStep('form');
-                    }}
-                    mono
-                />
-            </Panel>
+                        <AssetPick
+                            label={T('Dashboard.Swap.Receive')}
+                            assets={assets}
+                            chosen={to}
+                            balances={balances}
+                            onPick={(asset) => {
+                                onPick('to', asset);
+                            }}
+                        />
 
-            <Panel flow='column' gap={2}>
-                <Text text={T('Dashboard.Swap.Receive')} />
-
-                <AssetPick
-                    label={T('Dashboard.Swap.Receive')}
-                    assets={assets}
-                    chosen={to}
-                    balances={balances}
-                    onPick={(asset) => {
-                        onPick('to', asset);
-                    }}
-                />
-
-                <Text variant='title' dir='ltr' mono truncate text={`${out()} ${to.symbol}`} />
-            </Panel>
+                        <Text variant='title' dir='ltr' mono truncate text={`${out()} ${to.symbol}`} />
+                    </Panel>
+                }
+            />
 
             <Alert variant='warning' textAlign='start' text={online ? notice() : T('Dashboard.Send.Offline')} />
 
