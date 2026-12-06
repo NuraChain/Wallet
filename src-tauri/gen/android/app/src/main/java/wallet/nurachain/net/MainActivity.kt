@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
 import android.webkit.WebView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -93,6 +94,10 @@ class MainActivity : TauriActivity() {
 
   @SuppressLint("JavascriptInterface")
   override fun onWebViewCreate(webView: WebView) {
+    // Chrome's autofill ignores autocomplete="off" on a password field and would offer to make up
+    // the vault's password; the wallet's own pages are kept from the autofill service altogether.
+    webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+
     val insets = InsetBridge(webView)
 
     webView.addJavascriptInterface(BrowserBridge(this, webView, ::askAndroid, ::chooseFile), "__nuraBrowser")

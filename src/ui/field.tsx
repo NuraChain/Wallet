@@ -121,7 +121,7 @@ export function PasswordField({
     onEnter?: () => void;
     size?: 'regular' | 'compact';
     lockSize?: number;
-} & Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'onChange' | 'value' | 'size' | 'type'>) {
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'onChange' | 'value' | 'size' | 'type' | 'autoComplete'>) {
     const [show, setShow] = useState(false);
 
     const regular = size === 'regular';
@@ -151,6 +151,8 @@ export function PasswordField({
                     }
                     className={cn(fieldSurface, 'w-full rounded-surface text-small', regular ? 'h-11 px-12' : 'h-11 px-10', invalid && fieldInvalid)}
                     {...rest}
+                    // A password a manager suggests is kept outside the vault it opens, so none is offered.
+                    autoComplete='off'
                 />
 
                 <button

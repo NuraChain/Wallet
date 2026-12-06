@@ -67,7 +67,6 @@ export default function IntroCredentials({
             <PasswordField
                 label={T(`${prefix}.Password`)}
                 value={password}
-                autoComplete='new-password'
                 onValue={setPassword}
                 onEnter={() => {
                     void onSend();
@@ -77,7 +76,6 @@ export default function IntroCredentials({
             <PasswordField
                 label={T(`${prefix}.Confirm`)}
                 value={confirm}
-                autoComplete='new-password'
                 onValue={setConfirm}
                 onEnter={() => {
                     void onSend();
