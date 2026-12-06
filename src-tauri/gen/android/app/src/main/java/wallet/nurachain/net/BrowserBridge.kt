@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
@@ -17,6 +18,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.InputMethodManager
@@ -86,6 +88,9 @@ class BrowserBridge(
 
     companion object {
         private const val SOLE = "sole"
+
+        /** The wallet's page card, `rounded-[1.75rem]` inside its 1px border, so the page fills its corners. */
+        private const val CORNER = 27.0
 
         private const val DESKTOP_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
@@ -362,6 +367,13 @@ class BrowserBridge(
         view.settings.setGeolocationEnabled(false)
 
         view.setBackgroundColor(Color.WHITE)
+
+        view.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(target: View, outline: Outline) {
+                outline.setRoundRect(0, 0, target.width, target.height, (CORNER * density).toFloat())
+            }
+        }
+        view.clipToOutline = true
 
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
 
