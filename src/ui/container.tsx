@@ -6,6 +6,9 @@ import { useTint } from '../hook/tint';
 
 export const inset = {
     sheetTop: 'pt-[var(--inset-top)]',
+    // Stops short of the navigation bar rather than padding for it: the bar's inset drops to zero while
+    // Android's keyboard is up, and as padding it moved everything under the sheet's last control.
+    sheetBottom: 'max-h-[calc(100%-var(--inset-bottom))]',
     modalFrame: 'pt-[calc(1rem+var(--inset-top))] pb-[calc(1rem+var(--inset-bottom))]',
     tabTop: { windows: 'pt-8', device: 'pt-[calc(0.375rem+var(--inset-top))]' },
 
