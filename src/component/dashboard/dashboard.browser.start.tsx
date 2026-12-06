@@ -122,7 +122,7 @@ export default function DashboardBrowserStart({
                                 key={item.id}
                                 title={item.url}
                                 label={item.name}
-                                icon={<SiteIcon primary url={item.url} symbol={item.name} size={12} />}
+                                icon={<SiteIcon primary url={item.url} symbol={item.name} size={10} />}
                                 onClick={() => {
                                     onOpen(item.url);
                                 }}
@@ -131,7 +131,7 @@ export default function DashboardBrowserStart({
 
                         <GlassTile
                             label={T('Dashboard.Browser.FavoriteAdd')}
-                            icon={<Plus size={28} />}
+                            icon={<Plus size={20} />}
                             onClick={() => {
                                 setEditor(true);
                             }}

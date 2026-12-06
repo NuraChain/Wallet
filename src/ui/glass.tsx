@@ -106,7 +106,7 @@ export function GlassBar({ theme, children }: { theme?: 'dark' | 'light'; childr
     );
 }
 
-/** A launcher tile: a site's icon on a square of glass, with its name beneath. */
+/** A launcher tile: a site's icon on a square of glass its own size, with its name beneath. */
 export function GlassTile({ icon, label, title, onClick }: { icon: ReactNode; label: string; title?: string; onClick: () => void }) {
     return (
         <button
@@ -115,7 +115,7 @@ export function GlassTile({ icon, label, title, onClick }: { icon: ReactNode; la
             onClick={onClick}
             className='flex min-w-0 flex-col items-center gap-2 rounded-dialog p-1 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
         >
-            <Glass interactive className='flex aspect-square w-full max-w-20 items-center justify-center rounded-[1.375rem] text-txt-normal'>
+            <Glass interactive className='flex size-10 items-center justify-center rounded-control text-txt-normal'>
                 {icon}
             </Glass>
 

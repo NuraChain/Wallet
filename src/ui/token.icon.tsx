@@ -7,7 +7,7 @@ import { useCachedImage } from '../hook/image';
 
 import type { ImageKind } from '../type/token';
 
-const sizeMap = { 5: 'size-5', 7: 'size-7', 8: 'size-8', 9: 'size-9', 12: 'size-12' } as const;
+const sizeMap = { 5: 'size-5', 7: 'size-7', 8: 'size-8', 9: 'size-9', 10: 'size-10', 12: 'size-12' } as const;
 
 export default function TokenIcon({
     src,
