@@ -1,15 +1,12 @@
-import type { Swiper as SwiperType } from 'swiper';
-
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { Autoplay, Pagination } from 'swiper/modules';
 import { AnimatePresence, useReducedMotion } from 'motion/react';
 import { Download, Globe, Moon, CirclePlus, Sun, ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react';
-import { useRef, useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 
 import Text from '../ui/text';
 import Alert from '../ui/alert';
 import Button from '../ui/button';
 import PageContainer from '../ui/container';
+import IntroSlides from '../ui/intro.slides';
 import IntroImport from '../component/intro/intro.import';
 import IntroWallet from '../component/intro/intro.wallet';
 import IntroLanguage from '../component/intro/intro.language';
@@ -21,8 +18,6 @@ import { getTheme, setTheme } from '../utility/theme';
 import { getDirection, getLanguage, T } from '../utility/language';
 import { IntroArtConnect, IntroArtDecentralized, IntroArtSecure } from '../ui/intro.art';
 
-import 'swiper/css';
-import 'swiper/css/pagination';
 import { IntroBar, IntroSlide, Screen } from '../ui/screen';
 
 const slideMap = [
@@ -49,8 +44,6 @@ const entryMap: { key: string; icon: LucideIcon; label: string; variant: 'primar
 ];
 
 export default function IntroPage() {
-    const swiperRef = useRef<SwiperType>(undefined);
-
     const reducedMotion = useReducedMotion();
 
     const [subPage, setSubPage] = useState<ReactNode>();
@@ -68,10 +61,6 @@ export default function IntroPage() {
         setThemeState(next);
 
         void setTheme(next);
-    }, []);
-
-    const onSwiper = useCallback((swiper: SwiperType) => {
-        swiperRef.current = swiper;
     }, []);
 
     return (
@@ -105,28 +94,17 @@ export default function IntroPage() {
                         />
                     </IntroBar>
 
-                    <Swiper
-                        key={getLanguage().code}
-                        dir={getDirection()}
-                        modules={[Autoplay, Pagination]}
-                        onSwiper={onSwiper}
-                        loop
-                        autoplay={reducedMotion ? false : { disableOnInteraction: false, pauseOnMouseEnter: true, delay: 8000 }}
-                        pagination={{ clickable: true }}
-                        className='mt-4 min-h-0 w-full flex-1 sm:mt-8'
-                    >
+                    <IntroSlides key={getLanguage().code} dir={getDirection()} autoplay={reducedMotion ? undefined : 8000}>
                         {slideMap.map((slide) => (
-                            <SwiperSlide key={slide.header}>
-                                <IntroSlide>
-                                    <slide.art />
+                            <IntroSlide key={slide.header}>
+                                <slide.art />
 
-                                    <Text as='h1' variant='title' align='center' scaleUp text={T(slide.header)} />
+                                <Text as='h1' variant='title' align='center' scaleUp text={T(slide.header)} />
 
-                                    <Text as='p' variant='caption' maxWidth='sm' align='center' scaleUp text={T(slide.message)} />
-                                </IntroSlide>
-                            </SwiperSlide>
+                                <Text as='p' variant='caption' maxWidth='sm' align='center' scaleUp text={T(slide.message)} />
+                            </IntroSlide>
                         ))}
-                    </Swiper>
+                    </IntroSlides>
 
                     <Vertical shrink={false} gap={2}>
                         <Alert variant='success' size='banner' mx='auto' width='fit' text={deleted ? T('Intro.Deleted') : ''} />

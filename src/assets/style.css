@@ -444,24 +444,6 @@ input[type='password']::-webkit-strong-password-auto-fill-button {
     background: var(--base-bg);
 }
 
-.swiper-pagination {
-    display: flex;
-    margin-bottom: 16px;
-    justify-content: center;
-}
-
-.swiper-pagination-bullet {
-    width: 10px;
-    height: 10px;
-    border-radius: 9999px;
-    transition: transform var(--duration-surface);
-    background: var(--color-btn-primary);
-}
-
-.swiper-pagination-bullet-active {
-    transform: scaleX(1.25) scaleY(1.25);
-}
-
 ::-webkit-scrollbar {
     width: 0;
     height: 0;
