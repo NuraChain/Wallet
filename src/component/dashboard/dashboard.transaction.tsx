@@ -20,14 +20,14 @@ export default function TransactionRow({ item, canOpen, onOpen }: { item: Transa
             variant='listRow'
             shrink={false}
         >
-            <IconBox tone='muted' size={9}>
+            <IconBox tone={item.incoming ? 'success' : 'error'} size={9}>
                 {item.incoming ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
             </IconBox>
 
             <Vertical squeeze='x' grow>
                 <Text variant='body' text={item.incoming ? T('Dashboard.Activity.Received') : T('Dashboard.Activity.Sent')} />
 
-                <Text dir='ltr' truncate mono text={item.incoming ? shortAddress(item.from) : shortAddress(item.to)} />
+                <Text ltr truncate mono text={item.incoming ? shortAddress(item.from) : shortAddress(item.to)} />
             </Vertical>
 
             <Vertical squeeze='x' shrink={false} align='end'>
@@ -36,7 +36,7 @@ export default function TransactionRow({ item, canOpen, onOpen }: { item: Transa
                     variant='body'
                     truncate
                     mono
-                    tone={item.incoming ? 'accent' : 'normal'}
+                    tone={item.incoming ? 'success' : 'error'}
                     text={`${item.incoming ? '+' : '-'}${trimAmount(item.value)} ${item.symbol}`}
                 />
 

@@ -6,7 +6,9 @@ const toneMap = {
     muted: 'bg-btn-muted text-txt-normal',
     primary: 'bg-btn-primary text-txt-on-primary',
     secondary: 'bg-btn-secondary text-txt-reverse',
-    badge: 'border border-badge-line bg-badge text-badge-text'
+    badge: 'border border-badge-line bg-badge text-badge-text',
+    success: 'bg-txt-success/10 text-txt-success',
+    error: 'bg-txt-error/10 text-txt-error'
 } as const;
 
 const sizeMap = { 5: 'size-5', 7: 'size-7', 8: 'size-8', 9: 'size-9', 12: 'size-12' } as const;

@@ -281,7 +281,7 @@ export default function DashboardAccount({
                                                 <Vertical squeeze='x' grow>
                                                     <Text variant='body' truncate text={name} />
 
-                                                    <Text dir='ltr' truncate mono text={shortAddress(addresses[item.index] ?? '')} />
+                                                    <Text ltr truncate mono text={shortAddress(addresses[item.index] ?? '')} />
                                                 </Vertical>
 
                                                 {isActive && <Check size={18} className='shrink-0 text-txt-normal' />}

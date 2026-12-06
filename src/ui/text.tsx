@@ -31,7 +31,13 @@ const sizeMap = { small: 'text-small', large: 'text-large' } as const;
 
 const scaleUpMap: Partial<Record<string, string>> = { tiny: 'sm:text-small', small: 'sm:text-medium', medium: 'sm:text-large' };
 
-const toneMap = { normal: 'text-txt-normal', accent: 'text-txt-accent', error: 'text-txt-error', onPrimary: 'text-txt-on-primary' } as const;
+const toneMap = {
+    normal: 'text-txt-normal',
+    accent: 'text-txt-accent',
+    error: 'text-txt-error',
+    success: 'text-txt-success',
+    onPrimary: 'text-txt-on-primary'
+} as const;
 
 const alignMap = { start: 'text-start', center: 'text-center', end: 'text-end' } as const;
 
@@ -56,6 +62,8 @@ export interface TextProps extends Placement {
     selectable?: boolean;
     leading?: keyof typeof leadingMap;
     srOnly?: boolean;
+    /** Left-to-right text, such as an address, that still sits on the page's start side: `dir='ltr'` on the block would move it to the left in RTL. */
+    ltr?: boolean;
     maxWidth?: 'sm';
     inset?: boolean;
     pt?: 1;
@@ -84,6 +92,7 @@ export default function Text(props: TextProps & Omit<HTMLAttributes<HTMLElement>
             selectable = false,
             leading,
             srOnly = false,
+            ltr = false,
             maxWidth,
             inset = false,
             pt,
@@ -118,7 +127,7 @@ export default function Text(props: TextProps & Omit<HTMLAttributes<HTMLElement>
             )}
             {...rest}
         >
-            {text ?? children}
+            {ltr ? <bdi dir='ltr'>{text ?? children}</bdi> : (text ?? children)}
         </Tag>
     );
 }
