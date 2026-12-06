@@ -86,7 +86,7 @@ export function PhraseInput({ words, onEnter }: { words: string[]; onEnter: (ind
                                 onEnter(index, text);
                             }
                         }}
-                        className={cn(fieldSurface, 'h-8 w-full min-w-0 rounded-control ps-8 pe-2 font-mono text-small')}
+                        className={cn(fieldSurface, 'h-10 w-full min-w-0 rounded-control ps-8 pe-2 font-mono text-small')}
                     />
                 </label>
             ))}
