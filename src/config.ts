@@ -6,11 +6,9 @@ import type { SwapAsset } from './type/swap';
 
 const favorites: BrowserFavorite[] = [
     { id: 'baziche', name: 'BaziChe', url: 'https://baziche.com' },
+    { id: 'google', name: 'Google', url: 'https://www.google.com' },
     { id: 'swap', name: 'Swap', url: 'https://swap.nurachain.net' },
-    { id: 'ashbringer', name: 'Ashbringer', url: 'https://ashbringer.org' },
-    { id: 'nurachain', name: 'Nura Chain', url: 'https://nurachain.net' },
-    { id: 'discord', name: 'Discord', url: 'https://discord.gg/vxyzMY8yFy' },
-    { id: 'telegram', name: 'Nura Telegram', url: 'https://t.me/nurachain' }
+    { id: 'discord', name: 'Discord', url: 'https://discord.gg/vxyzMY8yFy' }
 ];
 
 /** Nura Chain stays first: its chain id is read from here. */
