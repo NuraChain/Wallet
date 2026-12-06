@@ -6,9 +6,10 @@ import Text from './text';
 import { cn } from '../utility/cn';
 import { placement, type Placement } from './place';
 
-/** A round button of Liquid Glass, holding one glyph. */
+/** A button of Liquid Glass: round when it holds one glyph, a pill when it has text after it. */
 export function GlassButton({
     icon,
+    text,
     title,
     size = 'lg',
     disabled = false,
@@ -16,12 +17,17 @@ export function GlassButton({
     ...place
 }: {
     icon: ReactNode;
+    text?: string;
     title: string;
-    size?: 'sm' | 'lg';
+    size?: 'sm' | 'md' | 'lg';
     disabled?: boolean;
     onClick: () => void;
 } & Placement) {
-    return <Button icon={icon} title={title} size={size} disabled={disabled} onClick={onClick} className={cn('shrink-0', placement(place))} />;
+    return (
+        <Button icon={icon} title={title} size={size} disabled={disabled} onClick={onClick} className={cn('shrink-0', placement(place))}>
+            {text}
+        </Button>
+    );
 }
 
 /** A round pane of glass that only shows something, such as whether a page is secure. */
@@ -117,4 +123,3 @@ export function GlassTile({ icon, label, title, onClick }: { icon: ReactNode; la
         </button>
     );
 }
-

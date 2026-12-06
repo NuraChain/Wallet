@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Glass } from 'glisse';
 
 import { cn } from '../utility/cn';
 import { layer } from './container';
@@ -19,6 +20,7 @@ export default function Popover({
     onClose,
     anchor = 'below',
     look,
+    glass = false,
     role,
     children
 }: {
@@ -26,6 +28,8 @@ export default function Popover({
     onClose: () => void;
     anchor?: keyof typeof anchorMap;
     look?: keyof typeof lookMap;
+    /** Liquid Glass, frosting what it opens over, in place of the panel's own fill. */
+    glass?: boolean;
     role?: string;
     children: ReactNode;
 }) {
@@ -39,12 +43,21 @@ export default function Popover({
         <>
             <div className={`fixed inset-0 ${layer.chrome}`} onClick={onClose} />
 
-            <div
-                role={role}
-                className={cn(surfacePanel, 'absolute rounded-surface p-1', anchorMap[anchor], layer.popover, look !== undefined && lookMap[look])}
-            >
-                {children}
-            </div>
+            {glass ? (
+                // Glass sets its own position, so a wrapper places it.
+                <div className={cn('absolute', anchorMap[anchor], layer.popover)}>
+                    <Glass role={role} className={cn('rounded-surface p-1', look !== undefined && lookMap[look])}>
+                        {children}
+                    </Glass>
+                </div>
+            ) : (
+                <div
+                    role={role}
+                    className={cn(surfacePanel, 'absolute rounded-surface p-1', anchorMap[anchor], layer.popover, look !== undefined && lookMap[look])}
+                >
+                    {children}
+                </div>
+            )}
         </>
     );
 }

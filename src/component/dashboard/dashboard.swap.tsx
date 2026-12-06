@@ -12,6 +12,7 @@ import TokenIcon from '../../ui/token.icon';
 import AddressBlock from '../../ui/address';
 import SectionHeader from '../../ui/section';
 import { TextField } from '../../ui/field';
+import { GlassButton } from '../../ui/glass';
 import { Horizontal, Vertical } from '../../ui/stack';
 
 import { T } from '../../utility/language';
@@ -404,15 +405,14 @@ export default function DashboardSwap({
 
                 <Horizontal align='center' gap={2}>
                     <PopoverAnchor>
-                        <Button
-                            variant='chip'
-                            size='selector'
+                        <GlassButton
+                            size='md'
                             title={T('Dashboard.Swap.Slippage')}
                             disabled={pending}
                             onClick={() => {
                                 setTuning(!tuning);
                             }}
-                            leftIcon={<SlidersHorizontal size={14} />}
+                            icon={<SlidersHorizontal />}
                             text={`${slippage / 100}%`}
                         />
 
@@ -421,6 +421,7 @@ export default function DashboardSwap({
                             open={tuning}
                             anchor='corner'
                             look='menu'
+                            glass
                             onClose={() => {
                                 setTuning(false);
                             }}
@@ -444,15 +445,7 @@ export default function DashboardSwap({
                         </Popover>
                     </PopoverAnchor>
 
-                    <Button
-                        variant='chip'
-                        size='iconChip'
-                        title={T('Dashboard.Swap.Flip')}
-                        disabled={pending}
-                        onClick={onFlip}
-                        shrink={false}
-                        icon={<ArrowDownUp size={16} />}
-                    />
+                    <GlassButton size='md' title={T('Dashboard.Swap.Flip')} disabled={pending} onClick={onFlip} icon={<ArrowDownUp />} />
                 </Horizontal>
             </Horizontal>
 
