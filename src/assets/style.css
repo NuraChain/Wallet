@@ -407,6 +407,7 @@ html,
 body {
     background: var(--base-bg);
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
     overscroll-behavior: none;
     text-size-adjust: 100%;
     -webkit-text-size-adjust: 100%;
