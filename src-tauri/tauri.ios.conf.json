@@ -79,7 +79,10 @@
     "bundle": {
         "active": true,
         "iOS": {
-            "minimumSystemVersion": "15.0"
+            "minimumSystemVersion": "15.0",
+            "frameworks": [
+                "PhotosUI"
+            ]
         }
     }
 }
