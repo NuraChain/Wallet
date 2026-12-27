@@ -549,7 +549,7 @@ jobs:
             echo "::warning::Expected 18 assets (1 Windows, 6 Linux, 1 macOS, 5 Android, 1 iOS, 4 extension) but found $COUNT. Check the staging warnings in the build jobs above; the macOS and iOS builds stand down when no Apple certificate or team is configured, and account for one each."
           fi
 
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5
         with:
           draft: true
           generate_release_notes: true
