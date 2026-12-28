@@ -4,12 +4,7 @@ import type { SwapAsset } from './type/swap';
 
 /** The app's fixed addresses in one place. They are built in, not read at run time, so a change needs a rebuild. */
 
-const favorites: BrowserFavorite[] = [
-        { id: 'baziche', name: 'BaziChe', url: 'https://baziche.com' },
-        { id: 'google', name: 'Google', url: 'https://www.google.com' },
-        { id: 'swap', name: 'Swap', url: 'https://swap.nurachain.net' },
-        { id: 'discord', name: 'Discord', url: 'https://discord.gg/vxyzMY8yFy' }
-    ],
+const favorites: BrowserFavorite[] = [{ id: 'google', name: 'Google', url: 'https://www.google.com' }],
     /** Nura Chain stays first: its chain id is read from here. */
     networks: Network[] = [
         {
@@ -75,7 +70,9 @@ const config = {
         ],
         largeImage: 'nura_wallet',
         largeImageAddress: 'https://raw.githubusercontent.com/NuraChain/Wallet/master/src-tauri/icons/icon.png',
-        largeText: 'Nura Wallet'
+        largeText: 'Nura Wallet',
+        /** The only hosts, with their subdomains, the activity may name. */
+        sites: ['baziche.com', 'google.com', 'swap.nurachain.net', 'discord.gg']
     },
     favorites,
     networks,

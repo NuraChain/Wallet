@@ -61,8 +61,8 @@ const hostOf = (url: string) => {
             .replace(/\.$/u, '')
             .replace(/^www\./u, '');
     },
-    // The wallet's own favourites, and only those: any other site the user opens stays theirs to know.
-    knownSites = config.favorites.flatMap((item) => hostOf(item.url) ?? []);
+    // A fixed list and nothing else: any other site the user opens stays theirs to know.
+    knownSites = config.discord.sites;
 
 /** The host of one of the built-in dApps, or one of their subdomains, with no path, query or port; undefined for any other page. */
 export const presenceSite = (url: string) => {
